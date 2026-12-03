@@ -46,7 +46,8 @@
   .buy:active { transform: translateY(0); }
   .buy:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .buy .price { padding-left: 14px; border-left: 1px solid currentColor; font-variant-numeric: tabular-nums; }
-  .terms { margin-top: 16px; font-size: .92rem; color: var(--soft); }
+  .once { margin-top: 16px; font-weight: 600; }
+  .terms { margin-top: 6px; font-size: .92rem; color: var(--soft); }
   .terms span + span::before { content: "·"; margin: 0 .6em; }
 
   /* Le bureau de démonstration */
@@ -137,7 +138,8 @@
     <h1>Il neige sur votre bureau.</h1>
     <p class="lead"><span data-gumroad-field="name">Flocon</span> fait tomber la neige derrière vos fenêtres. Elle se pose dessus, s'accumule en bas de l'écran et réagit à vos gestes.</p>
     <button class="buy" type="button" data-gumroad-action="buy" data-cap="8">Acheter Flocon <span class="price" data-gumroad-field="price">4,99 €</span></button>
-    <p class="terms"><span>Paiement unique</span><span>Mac et Windows inclus</span><span>TVA ajoutée selon votre pays</span></p>
+    <p class="once">Achetez une fois, profitez-en pour toujours.</p>
+    <p class="terms"><span>Mac et Windows inclus</span><span>TVA ajoutée selon votre pays</span></p>
 
     <div class="scene" id="scene" data-cap="13" role="img" aria-label="Démonstration : sur un bureau, la neige tombe derrière deux fenêtres, se pose sur elles et en bas de l'écran">
       <div class="hill a"></div><div class="hill b"></div><div class="moon"></div>
