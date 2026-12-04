@@ -1,6 +1,6 @@
 # Flocon : mémo pour les prochaines conversations
 
-Flocon fait tomber de la neige sur le bureau de l'ordinateur. La neige se pose sur les fenêtres et en bas de l'écran, et on joue avec. Il existe une version Mac et une version Windows. Les deux sont vendues ensemble en un seul produit Gumroad à 4,99 € hors TVA, sans compte développeur Apple ni certificat Windows.
+Flocon fait tomber de la neige sur le bureau de l'ordinateur. La neige se pose sur les fenêtres et en bas de l'écran, et on joue avec. Il existe une version Mac et une version Windows. Les deux sont vendues ensemble en un seul produit Gumroad à 3,99 € hors TVA (4,99 € jusqu’au 4 décembre 2026), sans compte développeur Apple ni certificat Windows.
 
 Ce fichier résume tout ce qui a été construit, décidé et appris. Le guide du dossier pour l'utilisateur est [LISEZ-MOI.md](LISEZ-MOI.md).
 
@@ -95,7 +95,7 @@ Si seule une notice change, on peut remplacer le `LISEZ-MOI.txt` dans le zip Win
 - **Page à partager : https://flocon.gumroad.com/l/flocon.** `flocon.gumroad.com` tout court est la vitrine de Gumroad (une carte produit blanche) : on ne peut pas la personnaliser, sauf couleurs et police via « Edit profile ».
 - Identifiant du produit pour l'outil en ligne de commande : **`0u5Q8KS9Y1hGPjHOqf-KOw==`**. Le nom court `flocon` est refusé (« product not found »).
 - Produit **en vente depuis le 16 novembre 2026**. Contenu : un dossier « Flocon 1.0 » avec les deux zips. Pas d'image de couverture (choix de l'utilisateur), miniature = icône de l'app.
-- Prix 4,99 € **hors TVA** : un client français paie 5,99 €. Gumroad ajoute la TVA selon le pays et la reverse lui-même. Le pourboire est activé par défaut sur la page de paiement, qu'on ne peut pas personnaliser.
+- Prix 3,99 € **hors TVA** depuis le 4 décembre 2026 (4,99 € avant) : un client français paie environ 4,79 €. Le prix affiché sur la page de vente vient de Gumroad (`data-gumroad-field="price"`), rien à republier. Gumroad ajoute la TVA selon le pays et la reverse lui-même. Le pourboire est activé par défaut sur la page de paiement, qu'on ne peut pas personnaliser.
 - Achat test : connecté en vendeur, la page de paiement affiche « This will be a test purchase » et ne débite rien. En navigation privée, c'est un vrai paiement.
 - L'acheteur n'a pas besoin de compte Gumroad.
 
