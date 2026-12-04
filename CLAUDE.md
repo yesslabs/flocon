@@ -27,7 +27,9 @@ Ce fichier résume tout ce qui a été construit, décidé et appris. Le guide d
 | [windows/Flocon.csproj](windows/Flocon.csproj) | Projet de compilation. On ne peut **pas** compiler sur le Mac : seulement via GitHub |
 | [windows/LISEZ-MOI.txt](windows/LISEZ-MOI.txt) | Notice de l'acheteur Windows |
 | [windows/tests/test.ps1](windows/tests/test.ps1) | Scénario de test Windows. Doit rester en **UTF-8 avec BOM**, sinon PowerShell 5 casse les accents |
-| [gumroad/landing.html](gumroad/landing.html) | La page de vente sur mesure publiée sur Gumroad |
+| [gumroad/landing.html](gumroad/landing.html) | La page de vente sur mesure publiée sur Gumroad (flocon.gumroad.com/l/flocon) |
+| [site/](site/) | Le site www.flocon.be (copie de la page Gumroad + cadre e-mail sur téléphone), hébergé sur Cloudflare Pages |
+| [brevo/](brevo/) | Code HTML des deux mails automatiques (lien, puis rappel) collés dans Brevo |
 | `dist/` | **Les deux zips à vendre**, versionnés dans git |
 | `captures-test/` | Captures des derniers tests (ignorées par git) |
 | `.github/workflows/` | `test-mac.yml` et `test-windows.yml`, lancés à la main |
@@ -116,6 +118,20 @@ gumroad products page clear   "$ID" --yes --json --no-input --non-interactive   
 - Pour la contrôler sans navigateur visible : `~/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell --headless --screenshot=… --window-size=…`.
 - Cette page ne se publie que depuis Claude Code sur ce Mac, où se trouvent l'outil et la connexion.
 
+## Site www.flocon.be et mails (depuis le 4 décembre 2026)
+
+Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur sa page (CSP `connect-src 'none'`). Pour récupérer l'e-mail des visiteurs sur téléphone, le site est sorti de Gumroad ; le paiement reste sur Gumroad.
+
+- **Cloudflare Pages**, projet `flocon` (compte flocon.app@gmail.com), adresse brute https://flocon-5cm.pages.dev, domaine www.flocon.be ajouté. `wrangler` est connecté. Mettre en ligne, depuis le scratchpad :
+  `npx --yes wrangler@4 pages deploy /Users/yessen/Documents/Mini-projets/Neige/site --project-name flocon --branch main --commit-dirty=true`
+- **DNS chez OVH** (zone flocon.be) : `www CNAME flocon-5cm.pages.dev.` (avant : `domains.gumroad.com.`). La racine flocon.be redirige vers www (redirection OVH). Enregistrements Brevo : brevo-code, `brevo1/brevo2._domainkey`, `_dmarc`.
+- Les boutons Acheter du site mènent à `https://flocon.gumroad.com/l/flocon?wanted=true` (paiement direct). **Le prix 3,99 € est écrit à la main dans [site/index.html](site/index.html)** : à changer si le prix Gumroad change.
+- Statistiques de visite : Cloudflare Web Analytics (sans cookie), dans le projet Pages.
+- **Brevo** (compte Flocon) : expéditeur `Flocon <bonjour@flocon.be>` (envoi seulement, pas de boîte), réponses vers flocon.app@gmail.com. Le cadre du site envoie l'adresse au formulaire Brevo en arrière-plan (URL `sibforms.com` dans site/index.html) → liste « Flocon – téléphone » (#3).
+- Automatisation Brevo : ajouté à la liste → mail « Votre lien Flocon ❄️ » → attendre 1 jour → a cliqué un lien ? oui : fin ; non : mail « La neige vous attend ❄️ ». Pas de nouvelle entrée après la sortie. Le premier mail met environ 1 à 5 minutes.
+- Piège : un contact ajouté **avant** l'activation de l'automatisation ne la déclenche jamais. Pour tester, utiliser `flocon.app+test1@gmail.com`, `+test2`… (arrivent dans la boîte flocon.app).
+- Ne jamais demander ni recevoir de mot de passe, code ou clé API (`xkeysib-…`).
+
 ## Ce que l'acheteur rencontre à l'installation
 
 - **Mac** : « Élément « Flocon » non ouvert ». Il faut cliquer sur **Terminé** (surtout pas « Placer dans la corbeille »), puis Réglages Système → Confidentialité et sécurité → **Ouvrir quand même**. Supprimer cette étape demanderait un compte développeur Apple (99 $ par an) pour signer et notariser l'app.
@@ -136,6 +152,8 @@ gumroad products page clear   "$ID" --yes --json --no-input --non-interactive   
   - Gumroad : produit créé, page de vente sur mesure, mise en vente, premier achat test (téléchargement Mac validé, avertissement Gatekeeper attendu).
 
 ## Pistes ouvertes
+
+- **4 décembre 2026, en cours** : bascule de www.flocon.be vers Cloudflare (CNAME OVH à changer, domaine à retirer de Gumroad), Web Analytics à activer, mail de rappel à vérifier le lendemain.
 
 - Le **message de remerciement du reçu** est vide sur Gumroad (le texte proposé n'a jamais été enregistré).
 - Vérifier sur un vrai iPhone la page de vente. Au doigt, le balayage de la neige est limité car le doigt fait défiler la page.
