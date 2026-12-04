@@ -153,7 +153,7 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 
 ## Pistes ouvertes
 
-- **4 décembre 2026** : www.flocon.be basculé sur Cloudflare et retiré de Gumroad. Reste : activer Web Analytics, vérifier le mail de rappel le 5 décembre.
+- **4 décembre 2026** : www.flocon.be basculé sur Cloudflare et retiré de Gumroad. Web Analytics activé. Reste : vérifier le mail de rappel le 5 décembre.
 
 - Le **message de remerciement du reçu** est vide sur Gumroad (le texte proposé n'a jamais été enregistré).
 - Vérifier sur un vrai iPhone la page de vente. Au doigt, le balayage de la neige est limité car le doigt fait défiler la page.
