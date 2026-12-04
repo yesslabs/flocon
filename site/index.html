@@ -56,7 +56,6 @@
   .phone .mail button { padding: 10px 14px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 650; cursor: pointer; white-space: nowrap; }
   .phone .mail button:disabled { opacity: .6; }
   .phone .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .phone .mail-note { display: block; margin-top: 8px; font-size: .8rem; color: var(--soft); }
   .phone .done { margin-top: 10px; font-weight: 650; }
   .phone .tl { left: -11px; top: -12px; transform: rotate(-18deg); }
   .phone .br { right: -11px; bottom: -12px; transform: rotate(22deg); }
@@ -150,15 +149,13 @@
       </g>
     </svg>
     <h1>Il neige sur votre bureau.</h1>
-    <p class="lead">Flocon fait tomber la neige derrière vos fenêtres. Elle se pose dessus, s'accumule en bas de l'écran et réagit à vos gestes.</p>
     <div class="phone"><svg class="mini tl" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg><svg class="mini br" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg>Vous êtes sur téléphone ? Recevez le lien par e-mail et installez Flocon ce soir sur votre ordinateur.
       <form class="mail" method="POST" action="https://7825f0e2.sibforms.com/serve/MUIFAKNha3n0wy9GOn5Z0SSeJbksYSsRAHSIFl0MEUyI0TnpEFsBXFK9Os-S7rxAI1v2_83TyFSvwrTKaQYYBEJb3VTw6pGjYSAyVfkA1oDpg-CABhzNBBngXcJXAETpB69mh7RzrhPhKjCk993pPWtH4sgrLM__4Krqb5iKhCiS3lGkOJPkb0MogjUB1hvL7SzZpPGtu9y3vc2Kdw==" target="_blank">
         <input type="email" name="EMAIL" required autocomplete="email" placeholder="Votre e-mail" aria-label="Votre e-mail">
         <input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap">
         <input type="hidden" name="locale" value="fr">
         <button type="submit">Recevoir le lien</button>
-      </form>
-      <small class="mail-note">Le lien, puis un rappel le lendemain. Désinscription en un clic.</small></div>
+      </form></div>
     <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true" data-cap="8">Acheter Flocon <span class="price">3,99 €</span></a>
     <p class="once">Achetez une fois, profitez-en pour toujours.</p>
     <p class="terms"><span>Mac et Windows inclus</span><span>TVA ajoutée selon votre pays</span></p>
@@ -460,14 +457,14 @@
   if (!form || !window.fetch) return;
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var btn = form.querySelector("button"), note = form.parentNode.querySelector(".mail-note");
+    var btn = form.querySelector("button");
     btn.disabled = true; btn.textContent = "Envoi…";
     fetch(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || !d.success) throw 0;
         var ok = document.createElement("p"); ok.className = "done"; ok.textContent = "C'est envoyé ✓ Regardez vos e-mails ❄️";
-        form.replaceWith(ok); if (note) note.remove();
+        form.replaceWith(ok);
       })
       .catch(function () { btn.disabled = false; btn.textContent = "Réessayer"; });
   });
