@@ -50,6 +50,15 @@
   .phone { display: none; max-width: 420px; margin: 40px auto 14px; padding: 12px 18px; border-radius: 16px; background: var(--tile); border: 1px solid var(--line); font-size: .95rem; line-height: 1.45; color: var(--ink); }
   /* Sur téléphone, l'encadré e-mail remplace le paragraphe d'intro */
   @media (max-width: 600px), (hover: none) and (pointer: coarse) { .phone { display: block; } .hero .lead { display: none; } }
+  /* Sur téléphone : encadré e-mail, « Essayez », démo, puis bouton d'achat */
+  @media (max-width: 600px), (hover: none) and (pointer: coarse) {
+    .hero { display: flex; flex-direction: column; align-items: center; }
+    .hero > .scene { order: 1; align-self: stretch; }
+    .hero > .buy, .hero > .once, .hero > .terms { order: 2; }
+    .hero > .phone { width: 100%; box-sizing: border-box; }
+    .hero > .scene { margin-top: 20px; }
+    .hero > .buy { margin-top: 52px; }
+  }
   .phone { position: relative; }
   .phone .mini { position: absolute; width: 28px; height: 28px; color: var(--accent); }
   .phone .mail { display: flex; gap: 8px; margin-top: 10px; }
@@ -160,7 +169,7 @@
       </form></div>
     <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true" data-cap="8">Acheter Flocon <span class="price">3,99 €</span></a>
     <p class="once">Achetez une fois, profitez-en pour toujours.</p>
-    <p class="terms"><span>Mac et Windows inclus</span><span>TVA ajoutée selon votre pays</span></p>
+    <p class="terms"><span>Mac et Windows inclus</span><span>🤍 Adoré par <b>1 000+</b> personnes</span></p>
 
     <div class="scene" id="scene" data-cap="13" role="img" aria-label="Démonstration : sur un bureau, la neige tombe derrière deux fenêtres, se pose sur elles et en bas de l'écran">
       <div class="hill a"></div><div class="hill b"></div><div class="moon"></div>
