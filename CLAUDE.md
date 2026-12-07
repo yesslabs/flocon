@@ -1,6 +1,6 @@
 # Flocon : mémo pour les prochaines conversations
 
-Flocon fait tomber de la neige sur le bureau de l'ordinateur. La neige se pose sur les fenêtres et en bas de l'écran, et on joue avec. Il existe une version Mac et une version Windows. Les deux sont vendues ensemble en un seul produit Gumroad à 3,99 € hors TVA (4,99 € jusqu’au 4 décembre 2026), sans compte développeur Apple ni certificat Windows.
+Flocon fait tomber de la neige sur le bureau de l'ordinateur. La neige se pose sur les fenêtres et en bas de l'écran, et on joue avec. Il existe une version Mac et une version Windows. Les deux sont vendues ensemble en un seul produit Gumroad à 3 € hors TVA depuis le 7 décembre 2026 (4,99 € jusqu’au 4 décembre, puis 3,99 €), sans compte développeur Apple ni certificat Windows.
 
 Ce fichier résume tout ce qui a été construit, décidé et appris. Le guide du dossier pour l'utilisateur est [LISEZ-MOI.md](LISEZ-MOI.md).
 
@@ -97,7 +97,7 @@ Si seule une notice change, on peut remplacer le `LISEZ-MOI.txt` dans le zip Win
 - **Page à partager : https://flocon.gumroad.com/l/flocon.** `flocon.gumroad.com` tout court est la vitrine de Gumroad (une carte produit blanche) : on ne peut pas la personnaliser, sauf couleurs et police via « Edit profile ».
 - Identifiant du produit pour l'outil en ligne de commande : **`0u5Q8KS9Y1hGPjHOqf-KOw==`**. Le nom court `flocon` est refusé (« product not found »).
 - Produit **en vente depuis le 16 novembre 2026**. Contenu : un dossier « Flocon 1.0 » avec les deux zips. Pas d'image de couverture (choix de l'utilisateur), miniature = icône de l'app.
-- Prix 3,99 € **hors TVA** depuis le 4 décembre 2026 (4,99 € avant) : un client français paie environ 4,79 €. Le prix affiché sur la page de vente vient de Gumroad (`data-gumroad-field="price"`), rien à republier. Gumroad ajoute la TVA selon le pays et la reverse lui-même. Le pourboire est activé par défaut sur la page de paiement, qu'on ne peut pas personnaliser.
+- Prix 3 € **hors TVA** depuis le 7 décembre 2026 (4,99 € jusqu'au 4 décembre, puis 3,99 €) : un client français paie environ 3,60 €. Frais Gumroad constatés : 10 % + 0,50 $ + carte 2,9 % + 0,30 $ par vente (≈ 1,22 $ à 3 €). Changer le prix : `gumroad products update "$ID" --price 3 --currency eur`, puis le prix écrit à la main dans site/index.html. Le prix affiché sur la page de vente vient de Gumroad (`data-gumroad-field="price"`), rien à republier. Gumroad ajoute la TVA selon le pays et la reverse lui-même. Le pourboire est activé par défaut sur la page de paiement, qu'on ne peut pas personnaliser.
 - Achat test : connecté en vendeur, la page de paiement affiche « This will be a test purchase » et ne débite rien. En navigation privée, c'est un vrai paiement.
 - L'acheteur n'a pas besoin de compte Gumroad.
 
@@ -125,7 +125,7 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 - **Cloudflare Pages**, projet `flocon` (compte flocon.app@gmail.com), adresse brute https://flocon-5cm.pages.dev, domaine www.flocon.be ajouté. `wrangler` est connecté. Mettre en ligne, depuis le scratchpad :
   `npx --yes wrangler@4 pages deploy /Users/yessen/Documents/Mini-projets/Neige/site --project-name flocon --branch main --commit-dirty=true`
 - **DNS chez OVH** (zone flocon.be) : `www CNAME flocon-5cm.pages.dev.` (avant : `domains.gumroad.com.`). La racine flocon.be redirige vers www (redirection OVH). Enregistrements Brevo : brevo-code, `brevo1/brevo2._domainkey`, `_dmarc`.
-- Les boutons Acheter du site mènent à `https://flocon.gumroad.com/l/flocon?wanted=true` (paiement direct). **Le prix 3,99 € est écrit à la main dans [site/index.html](site/index.html)** : à changer si le prix Gumroad change.
+- Les boutons Acheter du site mènent à `https://flocon.gumroad.com/l/flocon?wanted=true` (paiement direct). **Le prix 3 € est écrit à la main dans [site/index.html](site/index.html)** : à changer si le prix Gumroad change.
 - Statistiques de visite : Cloudflare Web Analytics (sans cookie), dans le projet Pages.
 - **Brevo** (compte Flocon) : expéditeur `Flocon <bonjour@flocon.be>` (envoi seulement, pas de boîte), réponses vers flocon.app@gmail.com. Le cadre du site envoie l'adresse au formulaire Brevo en arrière-plan (URL `sibforms.com` dans site/index.html) → liste « Flocon – téléphone » (#3).
 - Automatisation Brevo : ajouté à la liste → mail « Votre lien Flocon ❄️ » → attendre 1 jour → a cliqué un lien ? oui : fin ; non : mail « La neige vous attend ❄️ ». Pas de nouvelle entrée après la sortie. Le premier mail met environ 1 à 5 minutes.
