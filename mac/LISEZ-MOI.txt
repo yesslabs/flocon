@@ -1,5 +1,5 @@
 FLOCON — il neige sur votre Mac
-Version 1.0 · macOS 15 ou plus récent · Mac à puce Apple ou Intel
+Version 1.1 · macOS 15 ou plus récent · Mac à puce Apple ou Intel
 
 
 INSTALLATION (2 minutes)
@@ -15,8 +15,13 @@ INSTALLATION (2 minutes)
    Descendez jusqu'à la ligne « Flocon a été bloqué… »
    et cliquez sur « Ouvrir quand même », puis confirmez.
 
-4. Flocon se lance et vous présente ses fonctions.
-   Cette autorisation n'est demandée qu'une seule fois.
+4. Flocon vous demande votre clé de licence. Elle se trouve dans l'e-mail
+   de reçu de votre achat (et sur votre page de téléchargement Gumroad).
+   Copiez-la, collez-la, cliquez sur « Activer ». Une connexion internet
+   est nécessaire cette fois-là seulement.
+
+5. Flocon se lance et vous présente ses fonctions.
+   L'autorisation et la clé ne sont demandées qu'une seule fois.
 
 Si le bouton « Ouvrir quand même » n'apparaît pas, ouvrez l'app Terminal,
 collez la ligne suivante puis appuyez sur Entrée, et rouvrez Flocon :
@@ -61,6 +66,13 @@ MISES À JOUR
 Les nouvelles versions vous sont envoyées par e-mail. Pour mettre à jour,
 quittez Flocon, remplacez l'ancienne app par la nouvelle dans Applications,
 puis rouvrez-la. Le numéro de version est affiché en bas du menu de Flocon.
+
+
+LICENCE
+
+Votre clé fonctionne sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ».
+Merci de ne pas partager ni revendre Flocon.
+Vous changez d'ordinateur ? Écrivez-nous, nous libérerons votre clé.
 
 
 UN PROBLÈME, UNE QUESTION ?

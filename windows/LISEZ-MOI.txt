@@ -1,5 +1,5 @@
 FLOCON pour Windows — il neige sur votre bureau
-Version 1.0 — Windows 10 et 11
+Version 1.1 — Windows 10 et 11
 
 INSTALLER
 1. Dézippez le dossier où vous voulez (par exemple dans Documents).
@@ -7,6 +7,9 @@ INSTALLER
 3. La première fois, Windows affiche « Windows a protégé votre ordinateur ».
    Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».
    C'est normal : Flocon est une petite app indépendante, sans certificat payant.
+4. Flocon vous demande votre clé de licence. Elle se trouve dans l'e-mail de reçu
+   de votre achat (et sur votre page de téléchargement Gumroad). Collez-la et
+   cliquez sur « Activer ». Internet est nécessaire cette fois-là seulement.
 
 SI WINDOWS BLOQUE FLOCON SANS PROPOSER « EXÉCUTER QUAND MÊME »
 Le message commence par « Le Contrôle intelligent des applications a bloqué… ».
@@ -48,6 +51,11 @@ l'ancien Flocon.exe par le nouveau. Le numéro de version est affiché en bas du
 
 DÉSINSTALLER
 Décochez « Ouvrir au démarrage de Windows », quittez Flocon, supprimez le dossier.
+
+LICENCE
+Votre clé fonctionne sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ».
+Merci de ne pas partager ni revendre Flocon.
+Vous changez d'ordinateur ? Écrivez-nous, nous libérerons votre clé.
 
 UN PROBLÈME, UNE QUESTION ?
 Écrivez à flocon.app@gmail.com
