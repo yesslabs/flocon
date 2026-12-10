@@ -20,7 +20,7 @@ Ce fichier résume tout ce qui a été construit, décidé et appris. Le guide d
 |---|---|
 | [mac/main.swift](mac/main.swift) | Toute l'app Mac (Swift, AppKit + SpriteKit + SwiftUI), environ 2 100 lignes |
 | [mac/build.sh](mac/build.sh) | Compile `mac/Flocon.app`, universelle (puce Apple + Intel), macOS 15 minimum, signature ad hoc, puis lance `--selftest` |
-| [mac/package.sh](mac/package.sh) | Lance build.sh puis crée `dist/Flocon-Mac-1.0.zip` avec `ditto`, qui garde la signature intacte (ne pas utiliser `zip`) |
+| [mac/package.sh](mac/package.sh) | Lance build.sh puis crée `dist/Flocon-Mac-<version>.zip` avec `ditto`, qui garde la signature intacte (ne pas utiliser `zip`) |
 | [mac/LISEZ-MOI.txt](mac/LISEZ-MOI.txt) | Notice de l'acheteur Mac, glissée dans le zip |
 | `mac/tests/` | Outils du test GitHub Mac : `ordre.sh`, `outils.sh`, `souris.swift`, `fenetre.swift` |
 | [windows/Flocon.cs](windows/Flocon.cs) | Toute l'app Windows (C#, .NET Framework 4.8, WinForms + dessin à la main), environ 1 400 lignes |
@@ -83,7 +83,7 @@ Pièges déjà rencontrés dans les tests :
 
 ## Sortir une nouvelle version
 
-1. Changer le numéro à **trois endroits** : `VERSION=` dans [mac/build.sh](mac/build.sh), `<Version>` dans [windows/Flocon.csproj](windows/Flocon.csproj), `Version = ` dans [windows/Flocon.cs](windows/Flocon.cs). Le nom des zips et du dossier `Flocon 1.0` dans le workflow Windows suit aussi le numéro.
+1. Changer le numéro à **trois endroits** : `VERSION=` dans [mac/build.sh](mac/build.sh), `<Version>` dans [windows/Flocon.csproj](windows/Flocon.csproj), `Version = ` dans [windows/Flocon.cs](windows/Flocon.cs). Le nom des zips et du dossier `Flocon 1.1` dans le workflow Windows suit aussi le numéro.
 2. Mac : `mac/package.sh`, puis relancer l'app, puis le test GitHub Mac.
 3. Windows : `git push`, lancer « Test Flocon Windows », récupérer l'artifact `zip-a-vendre` et le mettre dans `dist/`.
 4. Vérifier que les zips ne contiennent aucune info personnelle (chercher le prénom, le nom, `gmail`, `/Users/`).
@@ -96,7 +96,7 @@ Si seule une notice change, on peut remplacer le `LISEZ-MOI.txt` dans le zip Win
 - Compte vendeur « Flocon », contact `flocon.app@gmail.com` (adresse dédiée, créée pour ne pas exposer l'adresse perso).
 - **Page à partager : https://flocon.gumroad.com/l/flocon.** `flocon.gumroad.com` tout court est la vitrine de Gumroad (une carte produit blanche) : on ne peut pas la personnaliser, sauf couleurs et police via « Edit profile ».
 - Identifiant du produit pour l'outil en ligne de commande : **`0u5Q8KS9Y1hGPjHOqf-KOw==`**. Le nom court `flocon` est refusé (« product not found »).
-- Produit **en vente depuis le 16 novembre 2026**. Contenu : un dossier « Flocon 1.0 » avec les deux zips. Pas d'image de couverture (choix de l'utilisateur), miniature = icône de l'app.
+- Produit **en vente depuis le 16 novembre 2026**. Contenu (identique pour les deux offres, « Editing: All versions ») : un dossier « Flocon 1.1 » avec les deux zips, puis le bloc License key. Pas d'image de couverture (choix de l'utilisateur), miniature = icône de l'app.
 - Prix 3 € **hors TVA** depuis le 7 décembre 2026 (4,99 € jusqu'au 4 décembre, puis 3,99 €) : un client français paie environ 3,60 €. Frais Gumroad constatés : 10 % + 0,50 $ + carte 2,9 % + 0,30 $ par vente (≈ 1,22 $ à 3 €). Changer le prix : `gumroad products update "$ID" --price 3 --currency eur`, puis le prix écrit à la main dans site/index.html. Le prix affiché sur la page de vente vient de Gumroad (`data-gumroad-field="price"`), rien à republier. Gumroad ajoute la TVA selon le pays et la reverse lui-même. Le pourboire est activé par défaut sur la page de paiement, qu'on ne peut pas personnaliser.
 - Achat test : connecté en vendeur, la page de paiement affiche « This will be a test purchase » et ne débite rien. En navigation privée, c'est un vrai paiement.
 - L'acheteur n'a pas besoin de compte Gumroad.
@@ -125,22 +125,25 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 - **Cloudflare Pages**, projet `flocon` (compte flocon.app@gmail.com), adresse brute https://flocon-5cm.pages.dev, domaine www.flocon.be ajouté. `wrangler` est connecté. Mettre en ligne, depuis le scratchpad :
   `npx --yes wrangler@4 pages deploy /Users/yessen/Documents/Mini-projets/Neige/site --project-name flocon --branch main --commit-dirty=true`
 - **DNS chez OVH** (zone flocon.be) : `www CNAME flocon-5cm.pages.dev.` (avant : `domains.gumroad.com.`). La racine flocon.be redirige vers www (redirection OVH). Enregistrements Brevo : brevo-code, `brevo1/brevo2._domainkey`, `_dmarc`.
-- Les boutons Acheter du site mènent à `https://flocon.gumroad.com/l/flocon?wanted=true` (paiement direct). **Le prix 3 € est écrit à la main dans [site/index.html](site/index.html)** : à changer si le prix Gumroad change.
+- Les boutons Acheter du site mènent à `https://flocon.gumroad.com/l/flocon?wanted=true&option=…` (paiement direct sur l'offre choisie, voir Clé de licence). **Le prix 3 € est écrit à la main dans [site/index.html](site/index.html)** : à changer si le prix Gumroad change.
 - Statistiques de visite : Cloudflare Web Analytics (sans cookie), dans le projet Pages.
 - **Brevo** (compte Flocon) : expéditeur `Flocon <bonjour@flocon.be>` (envoi seulement, pas de boîte), réponses vers flocon.app@gmail.com. Le cadre du site envoie l'adresse au formulaire Brevo en arrière-plan (URL `sibforms.com` dans site/index.html) → liste « Flocon – téléphone » (#3).
 - Automatisation Brevo : ajouté à la liste → mail « Votre lien Flocon ❄️ » → attendre 1 jour → a cliqué un lien ? oui : fin ; non : mail « La neige vous attend ❄️ ». Pas de nouvelle entrée après la sortie. Le premier mail met environ 1 à 5 minutes.
 - Piège : un contact ajouté **avant** l'activation de l'automatisation ne la déclenche jamais. Pour tester, utiliser `flocon.app+test1@gmail.com`, `+test2`… (arrivent dans la boîte flocon.app).
 - Ne jamais demander ni recevoir de mot de passe, code ou clé API (`xkeysib-…`).
 
-## Clé de licence (version 1.1, préparée le 10 décembre 2026 sur la branche `licence`, pas encore en vente)
+## Clé de licence (version 1.1, en vente depuis le 10 décembre 2026)
 
 - Au premier lancement, Flocon demande la clé Gumroad du reçu et l'envoie à `api.gumroad.com/v2/licenses/verify` (lecture du compteur, puis +1). Offre « 3 ordinateurs » : 3 activations ; sinon 1. Remboursé ou contesté : refusé. Hors ligne : on redemande, rien n'est débloqué.
 - La clé validée est rangée avec un « sceau » lié à l'ordinateur (UUID du Mac, MachineGuid de Windows) : copier les réglages ailleurs ne suffit pas. Réinstaller sur le même ordinateur ne consomme rien.
-- Client qui change d'ordinateur : `echo "$CLE" | gumroad licenses decrement --product "$ID" --json --no-input` libère une activation.
-- Produits connus de l'app : le vrai (`0u5Q8KS9Y1hGPjHOqf-KOw==`) et un produit de test non publié « Flocon test licence » (`4uh0FgYcVpr2tGrxWZkXZw==`, offres « 1 ordinateur » et « 3 ordinateurs » +2 €).
+- Client qui change d'ordinateur : `echo "$CLE" | gumroad licenses decrement --product "$ID" --yes --json --no-input` libère une activation.
+- Produits connus de l'app : le vrai (`0u5Q8KS9Y1hGPjHOqf-KOw==`) et un produit de test non publié (flocon.gumroad.com/l/wkkqpo) « Flocon test licence » (`4uh0FgYcVpr2tGrxWZkXZw==`, offres « 1 ordinateur » et « 3 ordinateurs » +2 €).
 - Tests GitHub : passe-droit par la variable `FLOCON_TEST` (secret GitHub du même nom ; l'app ne garde que son empreinte SHA-256). Les deux tests vérifient d'abord que la fenêtre de clé s'ouvre sans passe-droit.
-- Site : liens `?wanted=true&option=VARIANTE_1` / `VARIANTE_3`, à remplacer par les identifiants des offres du vrai produit le jour de la bascule. Page Gumroad : `data-gumroad-option="1 ordinateur"` / `"3 ordinateurs"`.
-- Bascule prévue : sur le vrai produit, cocher les clés de licence (interface Gumroad), créer les offres, remplacer les deux zips 1.1, publier site et page Gumroad, fusionner `licence` dans `main`.
+- Offres du vrai produit (catégorie « Version », `DXyTgkna2B1igSxChEcUgw==`) : « 1 ordinateur » 3 € (`1XbP9ENWHiRVCvt9WjeUOw==`), « 3 ordinateurs » +2 € (`8hFFb4e2q6IzkzxSIyYK9w==`). Le nom doit contenir exactement « 3 ordinateurs » : l'app s'en sert.
+- Site : liens `?wanted=true&option=<identifiant encodé, == → %3D%3D>`, vérifiés. Page Gumroad : `data-gumroad-option="1 ordinateur"` / `"3 ordinateurs"`.
+- Les 2 acheteurs d'avant (6 et 9 décembre) n'ont pas de clé : leur 1.0 continue de marcher. S'ils retéléchargent, leur offrir une clé par un code de réduction à 100 %. Ne jamais cliquer sur « Send notification » après un changement de contenu Gumroad.
+- Clé de l'achat test (produit test, 1 ordinateur) activée sur le Mac de l'utilisateur.
+- Mac : l'app n'a pas de menu visible, d'où un menu Édition ajouté pour que ⌘V colle la clé.
 
 ## Ce que l'acheteur rencontre à l'installation
 
