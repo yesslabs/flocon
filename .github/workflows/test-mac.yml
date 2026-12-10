@@ -20,9 +20,19 @@ jobs:
         run: |
           /Applications/Flocon.app/Contents/MacOS/Flocon --selftest
           /Applications/Flocon.app/Contents/MacOS/Flocon --diag | tee diag.txt
-      - name: Premier lancement (écran d'accueil)
+      - name: Sans clé de licence, Flocon la demande
         run: |
           mkdir shots
+          open /Applications/Flocon.app
+          sleep 8
+          pgrep -x Flocon
+          screencapture -x shots/0-cle-demandee.png
+          pkill -x Flocon
+          sleep 2
+      - name: Passe-droit des tests (ils n'ont pas de clé)
+        run: launchctl setenv FLOCON_TEST "${{ secrets.FLOCON_TEST }}"
+      - name: Premier lancement (écran d'accueil)
+        run: |
           open /Applications/Flocon.app
           sleep 10
           pgrep -x Flocon

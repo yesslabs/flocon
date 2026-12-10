@@ -1,4 +1,6 @@
 import Cocoa
+import CryptoKit
+import IOKit
 import ServiceManagement
 import SpriteKit
 import SwiftUI
@@ -1834,6 +1836,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             NSApp.terminate(nil)
             return
         }
+        guard Licence.check() else { NSApp.terminate(nil); return }
         // flocons juste au-dessus du fond d'écran, donc derrière toutes les fenêtres, le Dock et les icônes du bureau
         makePanel(NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1), SKView(), scene.back)
         // neige posée, boules et chasse-neige au-dessus des fenêtres, sous les menus déroulants
@@ -2045,6 +2048,109 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
 }
 
+// MARK: - Licence
+
+/// Clé de licence Gumroad, vérifiée une seule fois par ordinateur. L'offre « 3 ordinateurs » autorise 3 activations,
+/// toute autre 1. La clé validée est scellée à cet ordinateur : copier les réglages sur un autre Mac ne suffit pas.
+enum Licence {
+    // vrai produit, puis produit de test non publié (achats tests seulement)
+    static let products = ["0u5Q8KS9Y1hGPjHOqf-KOw==", "4uh0FgYcVpr2tGrxWZkXZw=="]
+    // empreinte du secret des tests GitHub (variable FLOCON_TEST), qui n'ont pas de clé
+    static let testHash = "7ce5e98e287f1bf42d7798179ac13055e8c03080eda620ec64ebd3894b0b6a9f"
+
+    static func sha(_ s: String) -> String { SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined() }
+
+    static func limit(variants: String) -> Int { variants.contains("3 ordinateurs") ? 3 : 1 }
+
+    static func seal(_ key: String, _ machine: String) -> String { sha("flocon|\(key)|\(machine)") }
+
+    static var machine: String {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+        defer { IOObjectRelease(service) }
+        let uuid = IORegistryEntryCreateCFProperty(service, "IOPlatformUUID" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? String
+        return uuid ?? "inconnu"
+    }
+
+    enum Answer { case ok, refused(String), offline }
+
+    /// Demande à Gumroad. Pas de `increment` : on lit seulement le compteur d'activations.
+    static func ask(_ product: String, _ key: String, increment: Bool) -> (json: [String: Any]?, offline: Bool) {
+        var request = URLRequest(url: URL(string: "https://api.gumroad.com/v2/licenses/verify")!, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        var form = URLComponents()
+        form.queryItems = [.init(name: "product_id", value: product), .init(name: "license_key", value: key),
+                           .init(name: "increment_uses_count", value: increment ? "true" : "false")]
+        request.httpBody = form.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var result: (Data?, Error?) = (nil, nil)
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { data, _, error in result = (data, error); done.signal() }.resume()
+        done.wait()
+        guard result.1 == nil, let data = result.0 else { return (nil, true) }
+        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any], false)
+    }
+
+    static func activate(_ key: String) -> Answer {
+        for product in products {
+            let first = ask(product, key, increment: false)
+            if first.offline { return .offline }
+            guard let json = first.json, json["success"] as? Bool == true else { continue }
+            let purchase = json["purchase"] as? [String: Any] ?? [:]
+            if purchase["refunded"] as? Bool == true || purchase["chargebacked"] as? Bool == true
+                || purchase["disputed"] as? Bool == true {
+                return .refused("Cet achat a été remboursé : la clé n'est plus valable.")
+            }
+            let max = limit(variants: purchase["variants"] as? String ?? "")
+            if json["uses"] as? Int ?? 0 >= max {
+                return .refused(max == 1
+                    ? "Cette clé est déjà utilisée sur un autre ordinateur. Pour plusieurs ordinateurs, choisissez l'offre « 3 ordinateurs » sur www.flocon.be. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com."
+                    : "Cette clé est déjà utilisée sur 3 ordinateurs. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.")
+            }
+            let second = ask(product, key, increment: true)
+            if second.offline { return .offline }
+            return second.json?["success"] as? Bool == true ? .ok : .refused("Gumroad a refusé la clé. Réessayez dans un instant.")
+        }
+        return .refused("Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.")
+    }
+
+    /// Vrai si Flocon peut démarrer ; sinon la fenêtre de clé reste ouverte jusqu'à une clé valable ou « Quitter ».
+    static func check() -> Bool {
+        if let secret = ProcessInfo.processInfo.environment["FLOCON_TEST"], sha(secret) == testHash { return true }
+        let defaults = UserDefaults.standard
+        if let key = defaults.string(forKey: "licence"), defaults.string(forKey: "sceau") == seal(key, machine) { return true }
+        NSApp.activate(ignoringOtherApps: true)
+        var message = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
+        field.placeholderString = "XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
+        while true {
+            let alert = NSAlert()
+            alert.messageText = "Entrez votre clé de licence"
+            alert.informativeText = message
+            alert.accessoryView = field
+            alert.addButton(withTitle: "Activer")
+            alert.addButton(withTitle: "Quitter")
+            alert.addButton(withTitle: "Acheter Flocon")
+            alert.window.initialFirstResponder = field
+            switch alert.runModal() {
+            case .alertSecondButtonReturn: return false
+            case .alertThirdButtonReturn: NSWorkspace.shared.open(URL(string: "https://www.flocon.be")!); continue
+            default: break
+            }
+            let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            if key.isEmpty { message = "Collez votre clé dans le champ, puis cliquez sur Activer."; continue }
+            switch activate(key) {
+            case .ok:
+                defaults.set(key, forKey: "licence")
+                defaults.set(seal(key, machine), forKey: "sceau")
+                return true
+            case .refused(let why): message = why
+            case .offline: message = "Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez."
+            }
+        }
+    }
+}
+
 // Diagnostic pour tester sur d'autres Mac : ce que cette machine offre à Flocon. Usage : Flocon --diag
 if CommandLine.arguments.contains("--diag") {
     let v = ProcessInfo.processInfo.operatingSystemVersion
@@ -2085,6 +2191,12 @@ if CommandLine.arguments.contains("--selftest") {
     precondition(l.h.count == 5 && l.h.allSatisfy { $0 == 5 })
     sc.resize(0, l, to: surf(2, 21))       // bord gauche ressorti : place vide à gauche, la neige ne bouge pas
     precondition(l.h == [0, 5, 5, 5, 5, 5, 0] && abs(l.slide - 1) < 1e-9)
+
+    // licence : offre lue dans la réponse de Gumroad, sceau propre à chaque ordinateur
+    precondition(Licence.limit(variants: "(3 ordinateurs)") == 3)
+    precondition(Licence.limit(variants: "(1 ordinateur)") == 1 && Licence.limit(variants: "") == 1)
+    precondition(Licence.seal("A", "m1") == Licence.seal("A", "m1") && Licence.seal("A", "m1") != Licence.seal("A", "m2"))
+    precondition(Licence.machine != "inconnu")
     print("selftest ok")
     exit(0)
 }

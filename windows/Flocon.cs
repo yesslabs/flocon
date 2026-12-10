@@ -14,7 +14,10 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Net;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -1143,10 +1146,123 @@ sealed unsafe class Scene {
     }
 }
 
+// MARK: Licence
+
+// Clé de licence Gumroad, vérifiée une seule fois par ordinateur. L'offre « 3 ordinateurs » autorise 3 activations,
+// toute autre 1. La clé validée est scellée à cet ordinateur : copier le registre sur un autre PC ne suffit pas.
+static class Licence {
+    // vrai produit, puis produit de test non publié (achats tests seulement)
+    static readonly string[] Products = { "0u5Q8KS9Y1hGPjHOqf-KOw==", "4uh0FgYcVpr2tGrxWZkXZw==" };
+    // empreinte du secret des tests GitHub (variable FLOCON_TEST), qui n'ont pas de clé
+    const string TestHash = "7ce5e98e287f1bf42d7798179ac13055e8c03080eda620ec64ebd3894b0b6a9f";
+
+    static string Sha(string s) {
+        using (var h = SHA256.Create()) {
+            var sb = new StringBuilder();
+            foreach (byte b in h.ComputeHash(Encoding.UTF8.GetBytes(s))) sb.Append(b.ToString("x2"));
+            return sb.ToString();
+        }
+    }
+    public static string Seal(string key, string machine) { return Sha("flocon|" + key + "|" + machine); }
+    public static int Limit(string json) { return Regex.IsMatch(json, "\"variants\"\\s*:\\s*\"[^\"]*3 ordinateurs") ? 3 : 1; }
+    static bool Flag(string json, string name) { return Regex.IsMatch(json, "\"" + name + "\"\\s*:\\s*true"); }
+
+    public static string Machine() {
+        try {
+            using (var lm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var k = lm.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography"))
+                return (k == null ? null : k.GetValue("MachineGuid") as string) ?? "inconnu";
+        } catch (Exception) { return "inconnu"; }
+    }
+
+    // Réponse JSON de Gumroad, ou null si Gumroad est injoignable. Sans increment : on lit seulement le compteur.
+    static string Ask(string product, string key, bool increment) {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        var form = new System.Collections.Specialized.NameValueCollection {
+            { "product_id", product }, { "license_key", key }, { "increment_uses_count", increment ? "true" : "false" } };
+        try {
+            using (var web = new WebClient()) return Encoding.UTF8.GetString(web.UploadValues("https://api.gumroad.com/v2/licenses/verify", form));
+        } catch (WebException e) {
+            if (e.Response == null) return null;   // pas de réponse : hors ligne
+            using (var r = new StreamReader(e.Response.GetResponseStream())) return r.ReadToEnd();   // 404 : clé inconnue
+        }
+    }
+
+    // null si la clé est activée sur ce PC, sinon la raison du refus
+    static string Activate(string key) {
+        foreach (var product in Products) {
+            var json = Ask(product, key, false);
+            if (json == null) return "Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez.";
+            if (!Flag(json, "success")) continue;
+            if (Flag(json, "refunded") || Flag(json, "chargebacked") || Flag(json, "disputed"))
+                return "Cet achat a été remboursé : la clé n'est plus valable.";
+            int max = Limit(json);
+            var uses = Regex.Match(json, "\"uses\"\\s*:\\s*(\\d+)");
+            if (uses.Success && int.Parse(uses.Groups[1].Value) >= max)
+                return max == 1
+                    ? "Cette clé est déjà utilisée sur un autre ordinateur. Pour plusieurs ordinateurs, choisissez l'offre « 3 ordinateurs » sur www.flocon.be. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com."
+                    : "Cette clé est déjà utilisée sur 3 ordinateurs. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.";
+            json = Ask(product, key, true);
+            if (json == null) return "Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez.";
+            return Flag(json, "success") ? null : "Gumroad a refusé la clé. Réessayez dans un instant.";
+        }
+        return "Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.";
+    }
+
+    // Vrai si Flocon peut démarrer ; sinon la fenêtre de clé reste ouverte jusqu'à une clé valable ou « Quitter ».
+    public static bool Check(RegistryKey prefs) {
+        var secret = Environment.GetEnvironmentVariable("FLOCON_TEST");
+        if (secret != null && Sha(secret) == TestHash) return true;
+        var stored = prefs.GetValue("licence") as string;
+        if (stored != null && (prefs.GetValue("sceau") as string) == Seal(stored, Machine())) return true;
+
+        float z;
+        using (var g = Graphics.FromHwnd(IntPtr.Zero)) z = g.DpiX / 96f;
+        int width = (int)(400 * z);
+        Icon icon;
+        try { using (var st = typeof(App).Assembly.GetManifestResourceStream("Flocon.ico")) icon = new Icon(st); }
+        catch (Exception) { icon = SystemIcons.Application; }
+        var f = new Form {
+            Text = "Flocon", Icon = icon, Font = new Font("Segoe UI", 10), BackColor = Color.White, ShowInTaskbar = true,
+            FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen,
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, TopMost = true };
+        var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding((int)(24 * z)) };
+        var title = new Label { Text = "Entrez votre clé de licence", Font = new Font("Segoe UI", 15, FontStyle.Bold), AutoSize = true, Margin = new Padding(0, 0, 0, (int)(8 * z)) };
+        var info = new Label { Text = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad.",
+            ForeColor = Color.FromArgb(96, 96, 96), AutoSize = true, MaximumSize = new Size(width, 0), Margin = new Padding(0, 0, 0, (int)(12 * z)), UseMnemonic = false };
+        var box = new TextBox { Width = width, Margin = new Padding(0, 0, 0, (int)(14 * z)) };
+        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        Func<string, Button> button = words => new Button { Text = words, AutoSize = true, FlatStyle = FlatStyle.System,
+            Padding = new Padding((int)(10 * z), (int)(3 * z), (int)(10 * z), (int)(3 * z)), Margin = new Padding(0, 0, (int)(8 * z), 0) };
+        var ok = button("Activer"); var buy = button("Acheter Flocon"); var leave = button("Quitter");
+        row.Controls.AddRange(new Control[] { ok, buy, leave });
+        col.Controls.AddRange(new Control[] { title, info, box, row });
+        f.Controls.Add(col);
+        f.AcceptButton = ok;
+        bool done = false;
+        buy.Click += (o, e) => { try { Process.Start("https://www.flocon.be"); } catch (Exception) { } };
+        leave.Click += (o, e) => f.Close();
+        ok.Click += (o, e) => {
+            var key = box.Text.Trim().ToUpperInvariant();
+            if (key.Length == 0) { info.Text = "Collez votre clé dans le champ, puis cliquez sur Activer."; return; }
+            ok.Enabled = false; f.Cursor = Cursors.WaitCursor; info.Text = "Vérification…"; f.Refresh();
+            var why = Activate(key);
+            ok.Enabled = true; f.Cursor = Cursors.Default;
+            if (why != null) { info.Text = why; return; }
+            prefs.SetValue("licence", key);
+            prefs.SetValue("sceau", Seal(key, Machine()));
+            done = true;
+            f.Close();
+        };
+        f.ShowDialog();
+        return done;
+    }
+}
+
 // MARK: L'application : icône près de l'horloge, réglages, démarrage
 
 static class App {
-    public const string Version = "1.0";
+    public const string Version = "1.1";
     public static volatile bool enabled = true, locked, quit;
     public static volatile bool ploughAsked;   // le menu demande le chasse-neige ; la scène le fait partir
     public static volatile bool fillAsked;     // tests automatiques seulement
@@ -1168,6 +1284,7 @@ static class App {
             if (!first) return 0;   // déjà lancée
             Application.EnableVisualStyles();
             prefs = Registry.CurrentUser.CreateSubKey(@"Software\Flocon");
+            if (!Licence.Check(prefs)) return 0;
             enabled = (int)prefs.GetValue("mode", 1) != 0;
             cadence = Math.Max(0, Math.Min(100, (int)prefs.GetValue("cadence", 60))) / 100f;
             SystemEvents.SessionSwitch += (o, e) => {   // écran verrouillé : la neige s'évapore, et repart de zéro au retour
@@ -1382,6 +1499,11 @@ static class App {
             float total = m.Total();
             check(m.Relax(2.4f) && m.h[5] < 12 && m.h[4] > 2.5f && Math.Abs(m.Total() - total) < 0.01f);
             check(m.Index(-50) == 0 && m.Index(500) == 9 && m.Index(16) == 5);
+            // licence : offre lue dans la réponse de Gumroad, sceau propre à chaque ordinateur
+            check(Licence.Limit("{\"uses\":0,\"purchase\":{\"variants\":\"(3 ordinateurs)\"}}") == 3);
+            check(Licence.Limit("{\"purchase\":{\"variants\":\"(1 ordinateur)\"}}") == 1 && Licence.Limit("{}") == 1);
+            check(Licence.Seal("A", "m1") == Licence.Seal("A", "m1") && Licence.Seal("A", "m1") != Licence.Seal("A", "m2"));
+            check(Licence.Machine() != "inconnu");
         } catch (Exception e) {
             File.WriteAllText(Path.Combine(Path.GetTempPath(), "flocon-selftest.txt"), e.Message);
             return 1;

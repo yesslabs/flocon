@@ -86,6 +86,18 @@ Verifie ($p.ExitCode -eq 0) "tests internes"
 Start-Process $exe -ArgumentList "--diag", "$PWD\diag.txt" -Wait
 Get-Content diag.txt
 
+# 1b. sans clé de licence : Flocon la demande (les tests ont un passe-droit, FLOCON_TEST, retiré le temps de cette étape)
+$secret = $env:FLOCON_TEST
+Remove-Item Env:FLOCON_TEST -ErrorAction SilentlyContinue
+Remove-Item HKCU:\Software\Flocon -Recurse -ErrorAction SilentlyContinue
+Start-Process $exe
+Start-Sleep 6
+Photo "0-cle-demandee"
+Verifie ([W.U]::FindWindow([IntPtr]::Zero, "Flocon") -ne [IntPtr]::Zero) "la fenêtre de clé de licence est ouverte"
+Stop-Process -Name Flocon -Force
+Start-Sleep 2
+$env:FLOCON_TEST = $secret
+
 # 2. premier lancement : message de bienvenue
 Remove-Item HKCU:\Software\Flocon -Recurse -ErrorAction SilentlyContinue
 Start-Process $exe

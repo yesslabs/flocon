@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 APP=Flocon.app
-VERSION=1.0
+VERSION=1.1
 TMP=$(mktemp -d)
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp AppIcon.icns "$APP/Contents/Resources/"
