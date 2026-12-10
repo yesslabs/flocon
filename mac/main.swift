@@ -2123,6 +2123,16 @@ enum Licence {
         var message = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
         field.placeholderString = "XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
+        // Sans menu Édition, ⌘V ne colle rien dans une app sans Dock.
+        let edit = NSMenu(title: "Édition")
+        edit.addItem(withTitle: "Couper", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copier", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Coller", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Tout sélectionner", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editItem = NSMenuItem()
+        editItem.submenu = edit
+        NSApp.mainMenu = NSMenu()
+        NSApp.mainMenu?.addItem(editItem)
         while true {
             let alert = NSAlert()
             alert.messageText = "Entrez votre clé de licence"
