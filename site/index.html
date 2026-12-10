@@ -54,7 +54,7 @@
   @media (max-width: 600px), (hover: none) and (pointer: coarse) {
     .hero { display: flex; flex-direction: column; align-items: center; }
     .hero > .scene { order: 1; align-self: stretch; }
-    .hero > .buy, .hero > .once, .hero > .terms { order: 2; }
+    .hero > .buy, .hero > .more, .hero > .once, .hero > .terms { order: 2; }
     .hero > .phone { width: 100%; box-sizing: border-box; }
     .hero > .scene { margin-top: 20px; }
     .hero > .buy { margin-top: 52px; }
@@ -69,6 +69,9 @@
   .phone .done { margin-top: 10px; font-weight: 650; }
   .phone .tl { left: -11px; top: -12px; transform: rotate(-18deg); }
   .phone .br { right: -11px; bottom: -12px; transform: rotate(22deg); }
+  .more { display: block; width: fit-content; margin: 14px auto 0; font-size: .95rem; color: var(--accent); text-decoration: none; }
+  .more:hover { text-decoration: underline; }
+  .finale .more { color: #ffffff; opacity: .9; }
   .once { margin-top: 16px; font-weight: 600; }
   .terms { margin-top: 6px; font-size: .92rem; color: var(--soft); }
   .terms span + span::before { content: "·"; margin: 0 .6em; }
@@ -167,9 +170,10 @@
         <input type="hidden" name="locale" value="fr">
         <button type="submit">Recevoir le lien</button>
       </form></div>
-    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true" data-cap="8">Acheter Flocon <span class="price">3 €</span></a>
+    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=VARIANTE_1" data-cap="8">Acheter Flocon <span class="price">3 €</span></a>
+    <a class="more" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=VARIANTE_3">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></a>
     <p class="once">Achetez une fois, profitez-en pour toujours.</p>
-    <p class="terms"><span>Mac et Windows inclus</span><span>🤍 Adoré par <b>1 000+</b> personnes</span></p>
+    <p class="terms"><span>1 ordinateur, Mac ou Windows</span><span>🤍 Adoré par <b>1 000+</b> personnes</span></p>
 
     <div class="scene" id="scene" data-cap="13" role="img" aria-label="Démonstration : sur un bureau, la neige tombe derrière deux fenêtres, se pose sur elles et en bas de l'écran">
       <div class="hill a"></div><div class="hill b"></div><div class="moon"></div>
@@ -222,13 +226,14 @@
 
   <section>
     <h2>Ce que vous recevez</h2>
-    <p class="sub">Un seul achat, les deux versions. Téléchargement immédiat après le paiement.</p>
+    <p class="sub">Les versions Mac et Windows sont dans le dossier. Votre clé s'active sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ». Téléchargement immédiat après le paiement.</p>
     <div class="pair">
       <div class="card" data-cap="10">
         <h3>Dans votre achat</h3>
         <ul>
           <li>Flocon pour Mac</li>
           <li>Flocon pour Windows</li>
+          <li>Votre clé de licence, dans l'e-mail de reçu</li>
           <li>Une notice d'installation dans chaque dossier</li>
           <li>Les mises à jour, envoyées par e-mail</li>
         </ul>
@@ -257,8 +262,9 @@
 
   <div class="finale" data-cap="13">
     <h2>Un peu d'hiver sur votre écran</h2>
-    <p>Pour Mac et pour Windows, en un seul achat.</p>
-    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true">Acheter Flocon <span class="price">3 €</span></a>
+    <p>Pour Mac ou Windows : 3 € pour 1 ordinateur, 5 € pour 3.</p>
+    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=VARIANTE_1">Acheter Flocon <span class="price">3 €</span></a>
+    <a class="more" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=VARIANTE_3">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></a>
   </div>
   <footer>Une question ? <a href="mailto:flocon.app@gmail.com" target="_blank" rel="noopener">flocon.app@gmail.com</a></footer>
 </main>
