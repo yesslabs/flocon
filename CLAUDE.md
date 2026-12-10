@@ -132,6 +132,16 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 - Piège : un contact ajouté **avant** l'activation de l'automatisation ne la déclenche jamais. Pour tester, utiliser `flocon.app+test1@gmail.com`, `+test2`… (arrivent dans la boîte flocon.app).
 - Ne jamais demander ni recevoir de mot de passe, code ou clé API (`xkeysib-…`).
 
+## Clé de licence (version 1.1, préparée le 10 décembre 2026 sur la branche `licence`, pas encore en vente)
+
+- Au premier lancement, Flocon demande la clé Gumroad du reçu et l'envoie à `api.gumroad.com/v2/licenses/verify` (lecture du compteur, puis +1). Offre « 3 ordinateurs » : 3 activations ; sinon 1. Remboursé ou contesté : refusé. Hors ligne : on redemande, rien n'est débloqué.
+- La clé validée est rangée avec un « sceau » lié à l'ordinateur (UUID du Mac, MachineGuid de Windows) : copier les réglages ailleurs ne suffit pas. Réinstaller sur le même ordinateur ne consomme rien.
+- Client qui change d'ordinateur : `echo "$CLE" | gumroad licenses decrement --product "$ID" --json --no-input` libère une activation.
+- Produits connus de l'app : le vrai (`0u5Q8KS9Y1hGPjHOqf-KOw==`) et un produit de test non publié « Flocon test licence » (`4uh0FgYcVpr2tGrxWZkXZw==`, offres « 1 ordinateur » et « 3 ordinateurs » +2 €).
+- Tests GitHub : passe-droit par la variable `FLOCON_TEST` (secret GitHub du même nom ; l'app ne garde que son empreinte SHA-256). Les deux tests vérifient d'abord que la fenêtre de clé s'ouvre sans passe-droit.
+- Site : liens `?wanted=true&option=VARIANTE_1` / `VARIANTE_3`, à remplacer par les identifiants des offres du vrai produit le jour de la bascule. Page Gumroad : `data-gumroad-option="1 ordinateur"` / `"3 ordinateurs"`.
+- Bascule prévue : sur le vrai produit, cocher les clés de licence (interface Gumroad), créer les offres, remplacer les deux zips 1.1, publier site et page Gumroad, fusionner `licence` dans `main`.
+
 ## Ce que l'acheteur rencontre à l'installation
 
 - **Mac** : « Élément « Flocon » non ouvert ». Il faut cliquer sur **Terminé** (surtout pas « Placer dans la corbeille »), puis Réglages Système → Confidentialité et sécurité → **Ouvrir quand même**. Supprimer cette étape demanderait un compte développeur Apple (99 $ par an) pour signer et notariser l'app.
