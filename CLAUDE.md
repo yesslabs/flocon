@@ -87,7 +87,8 @@ Pièges déjà rencontrés dans les tests :
 2. Mac : `mac/package.sh`, puis relancer l'app, puis le test GitHub Mac.
 3. Windows : `git push`, lancer « Test Flocon Windows », récupérer l'artifact `zip-a-vendre` et le mettre dans `dist/`.
 4. Vérifier que les zips ne contiennent aucune info personnelle (chercher le prénom, le nom, `gmail`, `/Users/`).
-5. Sur Gumroad, onglet Content : remplacer les deux fichiers. Les anciens acheteurs récupèrent la nouvelle version par leur lien. Les nouvelles versions sont aussi annoncées aux acheteurs par e-mail (promis dans les notices).
+5. Copier les deux zips dans `site/telecharger/` sous les noms `Flocon-Mac.zip` et `Flocon-Windows.zip` (liens du mail Brevo), puis mettre le site en ligne.
+6. Sur Gumroad, onglet Content : remplacer les deux fichiers. Les anciens acheteurs récupèrent la nouvelle version par leur lien. Les nouvelles versions sont aussi annoncées aux acheteurs par e-mail (promis dans les notices).
 
 Si seule une notice change, on peut remplacer le `LISEZ-MOI.txt` dans le zip Windows sans recompiler.
 
@@ -128,6 +129,7 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 - Les boutons Acheter du site mènent à `https://flocon.gumroad.com/l/flocon?wanted=true&option=…` (paiement direct sur l'offre choisie, voir Clé de licence). **Le prix 3 € est écrit à la main dans [site/index.html](site/index.html)** : à changer si le prix Gumroad change.
 - Statistiques de visite : Cloudflare Web Analytics (sans cookie), dans le projet Pages.
 - **Brevo** (compte Flocon) : expéditeur `Flocon <bonjour@flocon.be>` (envoi seulement, pas de boîte), réponses vers flocon.app@gmail.com. Le cadre du site envoie l'adresse au formulaire Brevo en arrière-plan (URL `sibforms.com` dans site/index.html) → liste « Flocon – téléphone » (#3).
+- Depuis le 10 décembre 2026, le mail « Votre lien Flocon » contient deux boutons de téléchargement direct (www.flocon.be/telecharger/Flocon-Mac.zip et Flocon-Windows.zip, non liés depuis le site) : sans clé achetée, l'app ne fait qu'afficher la fenêtre de clé. Pas de pièce jointe : Gmail refuse les zips contenant un .exe.
 - Automatisation Brevo : ajouté à la liste → mail « Votre lien Flocon ❄️ » → attendre 1 jour → a cliqué un lien ? oui : fin ; non : mail « La neige vous attend ❄️ ». Pas de nouvelle entrée après la sortie. Le premier mail met environ 1 à 5 minutes.
 - Piège : un contact ajouté **avant** l'activation de l'automatisation ne la déclenche jamais. Pour tester, utiliser `flocon.app+test1@gmail.com`, `+test2`… (arrivent dans la boîte flocon.app).
 - Ne jamais demander ni recevoir de mot de passe, code ou clé API (`xkeysib-…`).
