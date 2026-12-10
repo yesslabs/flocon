@@ -53,6 +53,9 @@
   .phone .mini { position: absolute; width: 28px; height: 28px; color: var(--accent); }
   .phone .tl { left: -11px; top: -12px; transform: rotate(-18deg); }
   .phone .br { right: -11px; bottom: -12px; transform: rotate(22deg); }
+  .more { display: block; margin: 14px auto 0; padding: 0; border: 0; background: none; font: inherit; font-size: .95rem; color: var(--accent); cursor: pointer; }
+  .more:hover { text-decoration: underline; }
+  .finale .more { color: #ffffff; opacity: .9; }
   .once { margin-top: 16px; font-weight: 600; }
   .terms { margin-top: 6px; font-size: .92rem; color: var(--soft); }
   .terms span + span::before { content: "·"; margin: 0 .6em; }
@@ -145,9 +148,10 @@
     <h1>Il neige sur votre bureau.</h1>
     <p class="lead"><span data-gumroad-field="name">Flocon</span> fait tomber la neige derrière vos fenêtres. Elle se pose dessus, s'accumule en bas de l'écran et réagit à vos gestes.</p>
     <p class="phone"><svg class="mini tl" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg><svg class="mini br" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg>Vous êtes sur téléphone ? Achetez maintenant : vous recevrez le lien par e-mail pour l'installer sur votre ordinateur.</p>
-    <button class="buy" type="button" data-gumroad-action="buy" data-cap="8">Acheter Flocon <span class="price" data-gumroad-field="price">3 €</span></button>
+    <button class="buy" type="button" data-gumroad-action="buy" data-gumroad-option="1 ordinateur" data-cap="8">Acheter Flocon <span class="price" data-gumroad-field="price">3 €</span></button>
+    <button class="more" type="button" data-gumroad-action="buy" data-gumroad-option="3 ordinateurs">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></button>
     <p class="once">Achetez une fois, profitez-en pour toujours.</p>
-    <p class="terms"><span>Mac et Windows inclus</span><span>TVA ajoutée selon votre pays</span></p>
+    <p class="terms"><span>1 ordinateur, Mac ou Windows</span><span>TVA ajoutée selon votre pays</span></p>
 
     <div class="scene" id="scene" data-cap="13" role="img" aria-label="Démonstration : sur un bureau, la neige tombe derrière deux fenêtres, se pose sur elles et en bas de l'écran">
       <div class="hill a"></div><div class="hill b"></div><div class="moon"></div>
@@ -200,13 +204,14 @@
 
   <section>
     <h2>Ce que vous recevez</h2>
-    <p class="sub">Un seul achat, les deux versions. Téléchargement immédiat après le paiement.</p>
+    <p class="sub">Les versions Mac et Windows sont dans le dossier. Votre clé s'active sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ». Téléchargement immédiat après le paiement.</p>
     <div class="pair">
       <div class="card" data-cap="10">
         <h3>Dans votre achat</h3>
         <ul>
           <li>Flocon pour Mac</li>
           <li>Flocon pour Windows</li>
+          <li>Votre clé de licence, dans l'e-mail de reçu</li>
           <li>Une notice d'installation dans chaque dossier</li>
           <li>Les mises à jour, envoyées par e-mail</li>
         </ul>
@@ -235,8 +240,9 @@
 
   <div class="finale" data-cap="13">
     <h2>Un peu d'hiver sur votre écran</h2>
-    <p>Pour Mac et pour Windows, en un seul achat.</p>
-    <button class="buy" type="button" data-gumroad-action="buy">Acheter Flocon <span class="price" data-gumroad-field="price">3 €</span></button>
+    <p>Pour Mac ou Windows : 3 € pour 1 ordinateur, 5 € pour 3.</p>
+    <button class="buy" type="button" data-gumroad-action="buy" data-gumroad-option="1 ordinateur">Acheter Flocon <span class="price" data-gumroad-field="price">3 €</span></button>
+    <button class="more" type="button" data-gumroad-action="buy" data-gumroad-option="3 ordinateurs">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></button>
   </div>
   <footer>Une question ? <a href="mailto:flocon.app@gmail.com" target="_blank" rel="noopener">flocon.app@gmail.com</a></footer>
 </main>
