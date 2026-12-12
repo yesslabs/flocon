@@ -144,7 +144,7 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 - Tests GitHub : passe-droit par la variable `FLOCON_TEST` (secret GitHub du même nom ; l'app ne garde que son empreinte SHA-256). Les deux tests vérifient d'abord que la fenêtre de clé s'ouvre sans passe-droit.
 - Offres du vrai produit (catégorie « Version », `DXyTgkna2B1igSxChEcUgw==`) : « 1 ordinateur » 3 € (`1XbP9ENWHiRVCvt9WjeUOw==`), « 3 ordinateurs » +2 € (`8hFFb4e2q6IzkzxSIyYK9w==`). Le nom doit contenir exactement « 3 ordinateurs » : l'app s'en sert.
 - Site : liens `?wanted=true&option=<identifiant encodé, == → %3D%3D>`, vérifiés. Page Gumroad : `data-gumroad-option="1 ordinateur"` / `"3 ordinateurs"`.
-- Les 2 acheteurs d'avant (6 et 9 décembre) n'ont pas de clé : leur 1.0 continue de marcher. S'ils retéléchargent, leur offrir une clé par un code de réduction à 100 %. Ne jamais cliquer sur « Send notification » après un changement de contenu Gumroad.
+- Les 2 acheteurs d'avant (6 et 9 décembre) : leur 1.0 marche sans clé. Gumroad leur a créé une clé après coup (vérifié le 12 décembre), utilisable s'ils passent à la 1.1. Ne pas cliquer sur « Send notification » sans y avoir réfléchi.
 - Clé de l'achat test (produit test, 1 ordinateur) activée sur le Mac de l'utilisateur.
 - Mac : l'app n'a pas de menu visible, d'où un menu Édition ajouté pour que ⌘V colle la clé.
 
