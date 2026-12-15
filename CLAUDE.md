@@ -169,6 +169,8 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 
 ## Pistes ouvertes
 
+- **flocon.be sans www → Cloudflare (en cours depuis le 15 décembre 2026)** : https://flocon.be échouait (« problème de certificat », signalé par un visiteur) car la redirection OVH n'a pas de certificat. Fait : DNSSEC désactivé chez OVH, zone flocon.be créée chez Cloudflare (Free, en attente), enregistrements vérifiés (A 213.186.33.5, TXT « 1|www.flocon.be » et ftp supprimés ; brevo1/brevo2 en DNS uniquement, www en Proxied). Reste : quand `dig DS flocon.be` ne répond plus rien (jusqu'à 24 h), mettre chez OVH les serveurs `kay.ns.cloudflare.com` et `venkat.ns.cloudflare.com`, puis ajouter flocon.be comme domaine du projet Pages (API, droit pages:write) et une redirection vers www, vérifier site + mails Brevo, réactiver DNSSEC chez Cloudflare. L'accès wrangler ne peut que lire les zones : les réglages DNS se font dans le tableau de bord.
+
 - **4 décembre 2026** : www.flocon.be basculé sur Cloudflare et retiré de Gumroad. Web Analytics activé. Reste : vérifier le mail de rappel le 5 décembre.
 
 - Le **message de remerciement du reçu** est vide sur Gumroad (le texte proposé n'a jamais été enregistré).
