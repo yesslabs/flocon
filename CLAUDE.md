@@ -125,7 +125,7 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 
 - **Cloudflare Pages**, projet `flocon` (compte flocon.app@gmail.com), adresse brute https://flocon-5cm.pages.dev, domaine www.flocon.be ajouté. `wrangler` est connecté. Mettre en ligne, depuis le scratchpad :
   `npx --yes wrangler@4 pages deploy /Users/yessen/Documents/Mini-projets/Neige/site --project-name flocon --branch main --commit-dirty=true`
-- **DNS chez OVH** (zone flocon.be) : `www CNAME flocon-5cm.pages.dev.` (avant : `domains.gumroad.com.`). La racine flocon.be redirige vers www (redirection OVH). Enregistrements Brevo : brevo-code, `brevo1/brevo2._domainkey`, `_dmarc`.
+- **DNS chez Cloudflare depuis le 16 décembre 2026** (zone flocon.be, plan Free ; le domaine reste acheté chez OVH, serveurs `kay/venkat.ns.cloudflare.com`). `www` et la racine `flocon.be` : CNAME `flocon-5cm.pages.dev` (Proxied). Règle de redirection « flocon.be vers www » : `https://flocon.be/*` → `https://www.flocon.be/${1}` (301). Mails : MX OVH, SPF, brevo-code, `brevo1/brevo2._domainkey` (**DNS uniquement**, sinon DKIM casse), `_dmarc`. L'accès wrangler ne peut que lire les zones : les réglages DNS se font dans le tableau de bord.
 - Les boutons Acheter du site mènent à `https://flocon.gumroad.com/l/flocon?wanted=true&option=…` (paiement direct sur l'offre choisie, voir Clé de licence). **Le prix 3 € est écrit à la main dans [site/index.html](site/index.html)** : à changer si le prix Gumroad change.
 - Statistiques de visite : Cloudflare Web Analytics (sans cookie), dans le projet Pages.
 - **Pixel Meta** `1471003668488031` (depuis le 11 décembre 2026) : dans le `<head>` de site/index.html (visites) et dans Gumroad → Settings → Advanced (achats). Publié sans bandeau d'accord aux cookies, choix de l'utilisateur après avertissement sur le RGPD.
@@ -169,7 +169,7 @@ Pourquoi : Gumroad interdit tout formulaire et tout envoi en arrière-plan sur s
 
 ## Pistes ouvertes
 
-- **flocon.be sans www → Cloudflare (en cours depuis le 15 décembre 2026)** : https://flocon.be échouait (« problème de certificat », signalé par un visiteur) car la redirection OVH n'a pas de certificat. Fait : DNSSEC désactivé chez OVH, zone flocon.be créée chez Cloudflare (Free, en attente), enregistrements vérifiés (A 213.186.33.5, TXT « 1|www.flocon.be » et ftp supprimés ; brevo1/brevo2 en DNS uniquement, www en Proxied). Reste : quand `dig DS flocon.be` ne répond plus rien (jusqu'à 24 h), mettre chez OVH les serveurs `kay.ns.cloudflare.com` et `venkat.ns.cloudflare.com`, puis ajouter flocon.be comme domaine du projet Pages (API, droit pages:write) et une redirection vers www, vérifier site + mails Brevo, réactiver DNSSEC chez Cloudflare. L'accès wrangler ne peut que lire les zones : les réglages DNS se font dans le tableau de bord.
+- **DNSSEC** : désactivé chez OVH le 15 décembre 2026 pour passer chez Cloudflare. À réactiver chez Cloudflare (DNS → Paramètres → DNSSEC), puis recopier le code DS chez OVH.
 
 - **4 décembre 2026** : www.flocon.be basculé sur Cloudflare et retiré de Gumroad. Web Analytics activé. Reste : vérifier le mail de rappel le 5 décembre.
 
