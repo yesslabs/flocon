@@ -130,6 +130,7 @@
   }
   .finale p { margin-top: 12px; color: #c3d0f5; }
   .finale .buy { background: #ffffff; color: #14204f; box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
+  .lang { position: absolute; z-index: 6; top: 16px; right: 16px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: .85rem; font-weight: 650; letter-spacing: .04em; cursor: pointer; }
   footer { padding: 44px 0 56px; text-align: center; font-size: .94rem; color: var(--soft); }
   a { color: var(--accent); }
 
@@ -163,10 +164,11 @@ src="https://www.facebook.com/tr?id=1471003668488031&ev=PageView&noscript=1"
 </head>
 <body>
 <div class="page" id="page">
+<button class="lang" id="lang" type="button" lang="en" aria-label="English version">EN</button>
 <canvas class="sn-back"></canvas>
 <main>
   <section class="hero">
-    <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Icône de Flocon">
+    <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Icône de Flocon" data-en-aria="Flocon icon">
       <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22327a"/><stop offset="1" stop-color="#69a3f5"/></linearGradient></defs>
       <rect width="100" height="100" fill="url(#g)"/>
       <g stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none">
@@ -178,21 +180,21 @@ src="https://www.facebook.com/tr?id=1471003668488031&ev=PageView&noscript=1"
         <path transform="rotate(300 50 50)" d="M50 50V19M50 31l-9-6M50 31l9-6M50 41l-6-4M50 41l6-4"/>
       </g>
     </svg>
-    <h1>Il neige sur votre bureau.</h1>
-    <p class="lead">Flocon fait tomber la neige derrière vos fenêtres. Elle se pose dessus, s'accumule en bas de l'écran et réagit à vos gestes.</p>
-    <div class="phone"><svg class="mini tl" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg><svg class="mini br" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg>Vous êtes sur téléphone ? Recevez le lien par e-mail et installez Flocon sur votre<br>ordinateur.
+    <h1 data-en="It&#39;s snowing on your desktop.">Il neige sur votre bureau.</h1>
+    <p class="lead" data-en="Flocon makes snow fall behind your windows. It settles on them, piles up at the bottom of the screen and reacts to your every move.">Flocon fait tomber la neige derrière vos fenêtres. Elle se pose dessus, s'accumule en bas de l'écran et réagit à vos gestes.</p>
+    <div class="phone"><svg class="mini tl" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg><svg class="mini br" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="5.5" stroke-linecap="round" fill="none"><path transform="rotate(0 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(60 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(120 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(180 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(240 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/><path transform="rotate(300 50 50)" d="M50 50V12M50 26l-10-7M50 26l10-7M50 39l-7-5M50 39l7-5"/></g></svg><span data-en="On your phone? Get the link by email and install Flocon on your computer.">Vous êtes sur téléphone ? Recevez le lien par e-mail et installez Flocon sur votre<br>ordinateur.</span>
       <form class="mail" method="POST" action="https://7825f0e2.sibforms.com/serve/MUIFAKNha3n0wy9GOn5Z0SSeJbksYSsRAHSIFl0MEUyI0TnpEFsBXFK9Os-S7rxAI1v2_83TyFSvwrTKaQYYBEJb3VTw6pGjYSAyVfkA1oDpg-CABhzNBBngXcJXAETpB69mh7RzrhPhKjCk993pPWtH4sgrLM__4Krqb5iKhCiS3lGkOJPkb0MogjUB1hvL7SzZpPGtu9y3vc2Kdw==" target="_blank">
-        <input type="email" name="EMAIL" required autocomplete="email" placeholder="Votre e-mail" aria-label="Votre e-mail">
+        <input type="email" name="EMAIL" required autocomplete="email" placeholder="Votre e-mail" aria-label="Votre e-mail" data-en-ph="Your email" data-en-aria="Your email">
         <input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap">
         <input type="hidden" name="locale" value="fr">
-        <button type="submit">Recevoir le lien</button>
+        <button type="submit" data-en="Send me the link">Recevoir le lien</button>
       </form></div>
-    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=1XbP9ENWHiRVCvt9WjeUOw%3D%3D" data-cap="8">Acheter Flocon <span class="price">3 €</span></a>
-    <a class="more" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=8hFFb4e2q6IzkzxSIyYK9w%3D%3D">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></a>
-    <p class="once">Achetez une fois, profitez-en pour toujours.</p>
-    <p class="terms"><span>Disponible sur Mac et Windows</span><span>🤍 Adoré par <b>1 000+</b> personnes</span></p>
+    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=1XbP9ENWHiRVCvt9WjeUOw%3D%3D" data-cap="8" data-en="Buy Flocon &lt;span class=&quot;price&quot;&gt;€3&lt;/span&gt;">Acheter Flocon <span class="price">3 €</span></a>
+    <a class="more" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=8hFFb4e2q6IzkzxSIyYK9w%3D%3D" data-en="Several computers? &lt;b&gt;3 computers for €5&lt;/b&gt;">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></a>
+    <p class="once" data-en="Buy once, enjoy it forever.">Achetez une fois, profitez-en pour toujours.</p>
+    <p class="terms" data-en="&lt;span&gt;Available on Mac and Windows&lt;/span&gt;&lt;span&gt;🤍 Loved by &lt;b&gt;1,000+&lt;/b&gt; people&lt;/span&gt;"><span>Disponible sur Mac et Windows</span><span>🤍 Adoré par <b>1 000+</b> personnes</span></p>
 
-    <div class="scene" id="scene" data-cap="13" role="img" aria-label="Démonstration : sur un bureau, la neige tombe derrière deux fenêtres, se pose sur elles et en bas de l'écran">
+    <div class="scene" id="scene" data-cap="13" role="img" data-en-aria="Demo: on a desktop, snow falls behind two windows and settles on them and at the bottom of the screen" aria-label="Démonstration : sur un bureau, la neige tombe derrière deux fenêtres, se pose sur elles et en bas de l'écran">
       <div class="hill a"></div><div class="hill b"></div><div class="moon"></div>
       <canvas class="sn-back"></canvas>
       <div class="floor" data-cap="15"></div>
@@ -201,89 +203,89 @@ src="https://www.facebook.com/tr?id=1471003668488031&ev=PageView&noscript=1"
       <div class="win w2" data-cap="13"><div class="bar"><b></b><b></b><b></b></div><div class="body"><div class="pic"></div></div></div>
       <canvas class="sn-front"></canvas>
     </div>
-    <p class="hint" id="hint">Essayez : balayez la neige avec le curseur, ou attrapez une fenêtre et secouez-la.</p>
+    <p class="hint" id="hint" data-en="Try it: sweep the snow with your cursor, or grab a window and shake it.">Essayez : balayez la neige avec le curseur, ou attrapez une fenêtre et secouez-la.</p>
   </section>
 
   <section>
-    <h2>Une neige avec laquelle on joue</h2>
-    <p class="sub">Elle ne se contente pas de tomber. Tout ce que vous faites sur votre bureau la dérange.</p>
+    <h2 data-en="Snow you can play with">Une neige avec laquelle on joue</h2>
+    <p class="sub" data-en="It doesn&#39;t just fall. Everything you do on your desktop stirs it up.">Elle ne se contente pas de tomber. Tout ce que vous faites sur votre bureau la dérange.</p>
     <div class="grid">
       <div class="card" data-cap="10">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M12 6.5 9.8 4.6M12 6.5l2.2-1.9M12 17.5l-2.2 1.9M12 17.5l2.2 1.9"/></svg></div>
-        <h3>Derrière vos fenêtres</h3>
-        <p>Les flocons tombent sur le fond d'écran, portés par le vent, sans jamais passer devant votre travail.</p>
+        <h3 data-en="Behind your windows">Derrière vos fenêtres</h3>
+        <p data-en="Snowflakes fall on your wallpaper, carried by the wind, never in front of your work.">Les flocons tombent sur le fond d'écran, portés par le vent, sans jamais passer devant votre travail.</p>
       </div>
       <div class="card" data-cap="10">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M3.5 9c.6-2.6 2.6-3.2 4-1.6C8.6 4.6 12 4.6 13 7.4c1.3-1.8 4.6-1.6 7.5 1.6"/></svg></div>
-        <h3>Elle se pose partout</h3>
-        <p>Sur vos fenêtres et en bas de l'écran. Déplacez une fenêtre, sa neige la suit. Rétrécissez-la, ce qui dépasse tombe.</p>
+        <h3 data-en="It settles everywhere">Elle se pose partout</h3>
+        <p data-en="On your windows and at the bottom of the screen. Move a window and its snow follows. Shrink it and whatever sticks out falls off.">Sur vos fenêtres et en bas de l'écran. Déplacez une fenêtre, sa neige la suit. Rétrécissez-la, ce qui dépasse tombe.</p>
       </div>
       <div class="card" data-cap="10">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l5.6 14 1.9-5.5L18 10.600z"/><path d="M17 16.5h.01M20 14h.01M20.5 18.5h.01"/></svg></div>
-        <h3>Balayez, secouez</h3>
-        <p>Le curseur creuse la neige et la projette s'il va vite. Secouez une fenêtre pour faire tomber ce qu'elle porte.</p>
+        <h3 data-en="Sweep, shake">Balayez, secouez</h3>
+        <p data-en="Your cursor digs into the snow and flings it if it moves fast. Shake a window to knock off what it carries.">Le curseur creuse la neige et la projette s'il va vite. Secouez une fenêtre pour faire tomber ce qu'elle porte.</p>
       </div>
       <div class="card" data-cap="10">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="5"/><circle cx="12" cy="7" r="3.2"/><path d="M7.3 13.5 4 11.5M16.7 13.5l3.3-2M12 14.5h.01M12 17.5h.01"/></svg></div>
-        <h3>Boules et bonhomme</h3>
-        <p>Cliquez dans la neige pour former une boule, faites-la rouler pour la grossir, lancez-la. Trois boules empilées deviennent un bonhomme.</p>
+        <h3 data-en="Snowballs and snowman">Boules et bonhomme</h3>
+        <p data-en="Click in the snow to make a ball, roll it to make it bigger, throw it. Stack three balls and you get a snowman.">Cliquez dans la neige pour former une boule, faites-la rouler pour la grossir, lancez-la. Trois boules empilées deviennent un bonhomme.</p>
       </div>
       <div class="card" data-cap="10">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V9.5h6l3.5 3.5v4z"/><path d="M9 14H6.5M4 8c1.2 3 1.6 6 .5 10"/><circle cx="11.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/></svg></div>
-        <h3>Le chasse-neige</h3>
-        <p>Trop de neige ? Envoyez-le : il traverse l'écran, dégage le sol et renverse ce qui traîne.</p>
+        <h3 data-en="The snowplow">Le chasse-neige</h3>
+        <p data-en="Too much snow? Send it out: it crosses the screen, clears the ground and knocks over anything in its way.">Trop de neige ? Envoyez-le : il traverse l'écran, dégage le sol et renverse ce qui traîne.</p>
       </div>
       <div class="card" data-cap="10">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg></div>
-        <h3>Discret</h3>
-        <p>Une simple icône pour régler la cadence de la neige. Flocon se met en pause quand l'écran se verrouille et consomme très peu.</p>
+        <h3 data-en="Discreet">Discret</h3>
+        <p data-en="A simple icon to set how hard it snows. Flocon pauses when your screen locks and uses very little power.">Une simple icône pour régler la cadence de la neige. Flocon se met en pause quand l'écran se verrouille et consomme très peu.</p>
       </div>
     </div>
   </section>
 
   <section>
-    <h2>Ce que vous recevez</h2>
-    <p class="sub">Les versions Mac et Windows sont dans le dossier. Votre clé s'active sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ». Téléchargement immédiat après le paiement.</p>
+    <h2 data-en="What you get">Ce que vous recevez</h2>
+    <p class="sub" data-en="The Mac and Windows versions are in the folder. Your key activates on 1 computer, or on 3 with the “3 computers” option. Instant download after payment.">Les versions Mac et Windows sont dans le dossier. Votre clé s'active sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ». Téléchargement immédiat après le paiement.</p>
     <div class="pair">
       <div class="card" data-cap="10">
-        <h3>Dans votre achat</h3>
+        <h3 data-en="In your purchase">Dans votre achat</h3>
         <ul>
-          <li>Flocon pour Mac</li>
-          <li>Flocon pour Windows</li>
-          <li>Votre clé de licence, dans l'e-mail de reçu</li>
-          <li>Une notice d'installation dans chaque dossier</li>
-          <li>Les mises à jour, envoyées par e-mail</li>
+          <li data-en="Flocon for Mac">Flocon pour Mac</li>
+          <li data-en="Flocon for Windows">Flocon pour Windows</li>
+          <li data-en="Your license key, in the receipt email">Votre clé de licence, dans l'e-mail de reçu</li>
+          <li data-en="Installation guide in each folder (in French)">Une notice d'installation dans chaque dossier</li>
+          <li data-en="Updates, sent by email">Les mises à jour, envoyées par e-mail</li>
         </ul>
       </div>
       <div class="card" data-cap="10">
-        <h3>Compatibilité</h3>
+        <h3 data-en="Compatibility">Compatibilité</h3>
         <ul>
-          <li>Mac : macOS 15 ou plus récent</li>
-          <li>Mac à puce Apple ou Intel</li>
-          <li>Windows 10 et Windows 11</li>
-          <li>Avec plusieurs écrans : sur l'écran principal</li>
+          <li data-en="Mac: macOS 15 or later">Mac : macOS 15 ou plus récent</li>
+          <li data-en="Apple silicon or Intel Mac">Mac à puce Apple ou Intel</li>
+          <li data-en="Windows 10 and Windows 11">Windows 10 et Windows 11</li>
+          <li data-en="With several screens: on the main screen">Avec plusieurs écrans : sur l'écran principal</li>
         </ul>
       </div>
     </div>
     <div class="pair notes">
       <div class="card">
-        <h3>Au premier lancement</h3>
-        <p>Flocon est une app indépendante, distribuée hors des magasins d'Apple et de Microsoft. Votre ordinateur affiche un avertissement de sécurité : la notice explique comment l'autoriser en une minute.</p>
+        <h3 data-en="First launch">Au premier lancement</h3>
+        <p data-en="Flocon is an independent app, distributed outside the Apple and Microsoft stores. Your computer shows a security warning: the guide explains how to allow it in one minute.">Flocon est une app indépendante, distribuée hors des magasins d'Apple et de Microsoft. Votre ordinateur affiche un avertissement de sécurité : la notice explique comment l'autoriser en une minute.</p>
       </div>
       <div class="card">
-        <h3>Sur certains PC Windows 11</h3>
-        <p>Le « Contrôle intelligent des applications » bloque les apps indépendantes. Il faut alors le désactiver dans Sécurité Windows, ce qui est définitif. À savoir avant d'acheter.</p>
+        <h3 data-en="On some Windows 11 PCs">Sur certains PC Windows 11</h3>
+        <p data-en="“Smart App Control” blocks independent apps. You then have to turn it off in Windows Security, which is permanent. Good to know before buying.">Le « Contrôle intelligent des applications » bloque les apps indépendantes. Il faut alors le désactiver dans Sécurité Windows, ce qui est définitif. À savoir avant d'acheter.</p>
       </div>
     </div>
   </section>
 
   <div class="finale" data-cap="13">
-    <h2>Un peu d'hiver sur votre écran</h2>
-    <p>Pour Mac ou Windows : 3 € pour 1 ordinateur, 5 € pour 3.</p>
-    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=1XbP9ENWHiRVCvt9WjeUOw%3D%3D">Acheter Flocon <span class="price">3 €</span></a>
-    <a class="more" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=8hFFb4e2q6IzkzxSIyYK9w%3D%3D">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></a>
+    <h2 data-en="A little winter on your screen">Un peu d'hiver sur votre écran</h2>
+    <p data-en="For Mac or Windows: €3 for 1 computer, €5 for 3.">Pour Mac ou Windows : 3 € pour 1 ordinateur, 5 € pour 3.</p>
+    <a class="buy" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=1XbP9ENWHiRVCvt9WjeUOw%3D%3D" data-en="Buy Flocon &lt;span class=&quot;price&quot;&gt;€3&lt;/span&gt;">Acheter Flocon <span class="price">3 €</span></a>
+    <a class="more" href="https://flocon.gumroad.com/l/flocon?wanted=true&amp;option=8hFFb4e2q6IzkzxSIyYK9w%3D%3D" data-en="Several computers? &lt;b&gt;3 computers for €5&lt;/b&gt;">Plusieurs ordinateurs ? <b>3 ordinateurs pour 5 €</b></a>
   </div>
-  <footer>Une question ? <a href="mailto:flocon.app@gmail.com" target="_blank" rel="noopener">flocon.app@gmail.com</a></footer>
+  <footer><span data-en="A question?">Une question ?</span> <a href="mailto:flocon.app@gmail.com" target="_blank" rel="noopener">flocon.app@gmail.com</a></footer>
 </main>
 <canvas class="sn-front"></canvas>
 </div>
@@ -480,7 +482,7 @@ src="https://www.facebook.com/tr?id=1471003668488031&ev=PageView&noscript=1"
     win.addEventListener("pointerup", drop); win.addEventListener("pointercancel", drop);
   });
 
-  if (still) document.getElementById("hint").textContent = "Aperçu fixe : les animations sont réduites sur votre appareil.";
+  if (still) { var hint = document.getElementById("hint"); hint.textContent = "Aperçu fixe : les animations sont réduites sur votre appareil."; hint.setAttribute("data-en", "Still preview: animations are reduced on your device."); }
   once(); run(true);
   window.addEventListener("load", function () { if (!running) once(); });
 })();
@@ -492,16 +494,40 @@ src="https://www.facebook.com/tr?id=1471003668488031&ev=PageView&noscript=1"
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var btn = form.querySelector("button");
-    btn.disabled = true; btn.textContent = "Envoi…";
+    var en = document.documentElement.lang == "en";
+    btn.disabled = true; btn.textContent = en ? "Sending…" : "Envoi…";
     fetch(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || !d.success) throw 0;
-        var ok = document.createElement("p"); ok.className = "done"; ok.textContent = "C'est envoyé ✓ Regardez vos e-mails ❄️";
+        var ok = document.createElement("p"); ok.className = "done"; ok.textContent = en ? "Sent ✓ Check your email ❄️" : "C'est envoyé ✓ Regardez vos e-mails ❄️";
         form.replaceWith(ok);
       })
-      .catch(function () { btn.disabled = false; btn.textContent = "Réessayer"; });
+      .catch(function () { btn.disabled = false; btn.textContent = en ? "Try again" : "Réessayer"; });
   });
+})();
+
+// Bouton EN / FR : chaque texte traduit porte sa version anglaise dans data-en (data-en-ph, data-en-aria pour les attributs).
+(function () {
+  var btn = document.getElementById("lang"), els = document.querySelectorAll("[data-en],[data-en-ph],[data-en-aria]"), title = document.title;
+  function set(en) {
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el._fr) el._fr = { h: el.innerHTML, p: el.getAttribute("placeholder"), a: el.getAttribute("aria-label") };
+      if (el.hasAttribute("data-en")) el.innerHTML = en ? el.getAttribute("data-en") : el._fr.h;
+      if (el.hasAttribute("data-en-ph")) el.setAttribute("placeholder", en ? el.getAttribute("data-en-ph") : el._fr.p);
+      if (el.hasAttribute("data-en-aria")) el.setAttribute("aria-label", en ? el.getAttribute("data-en-aria") : el._fr.a);
+    }
+    document.documentElement.lang = en ? "en" : "fr";
+    document.title = en ? "Flocon: it's snowing on your desktop" : title;
+    btn.textContent = en ? "FR" : "EN"; btn.lang = en ? "fr" : "en";
+    btn.setAttribute("aria-label", en ? "Version française" : "English version");
+    try { localStorage.setItem("flocon-lang", en ? "en" : "fr"); } catch (e) {}
+    window.dispatchEvent(new Event("resize"));
+  }
+  btn.addEventListener("click", function () { set(document.documentElement.lang != "en"); });
+  var saved = null; try { saved = localStorage.getItem("flocon-lang"); } catch (e) {}
+  if (saved == "en") set(true);
 })();
 </script>
 </body>
