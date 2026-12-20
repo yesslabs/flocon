@@ -1209,12 +1209,16 @@ static class Licence {
         return "Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.";
     }
 
-    // Vrai si Flocon peut démarrer ; sinon la fenêtre de clé reste ouverte jusqu'à une clé valable ou « Quitter ».
-    public static bool Check(RegistryKey prefs) {
+    public const int Quit = 0, Licensed = 1, Trial = 2;
+
+    public const int TrialLength = 30;   // durée de l'essai « Tester la neige », en secondes
+
+    // Sans clé valable, la fenêtre de clé reste ouverte jusqu'à une clé, un essai (« Tester la neige ») ou « Quitter ».
+    public static int Check(RegistryKey prefs, bool afterTrial = false) {
         var secret = Environment.GetEnvironmentVariable("FLOCON_TEST");
-        if (secret != null && Sha(secret) == TestHash) return true;
+        if (secret != null && Sha(secret) == TestHash) return Licensed;
         var stored = prefs.GetValue("licence") as string;
-        if (stored != null && (prefs.GetValue("sceau") as string) == Seal(stored, Machine())) return true;
+        if (stored != null && (prefs.GetValue("sceau") as string) == Seal(stored, Machine())) return Licensed;
 
         float z;
         using (var g = Graphics.FromHwnd(IntPtr.Zero)) z = g.DpiX / 96f;
@@ -1227,19 +1231,26 @@ static class Licence {
             FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen,
             AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, TopMost = true };
         var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding((int)(24 * z)) };
-        var title = new Label { Text = "Entrez votre clé de licence", Font = new Font("Segoe UI", 15, FontStyle.Bold), AutoSize = true, Margin = new Padding(0, 0, 0, (int)(8 * z)) };
-        var info = new Label { Text = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad.",
+        var title = new Label { Text = afterTrial ? "L'essai est terminé" : "Entrez votre clé de licence", Font = new Font("Segoe UI", 15, FontStyle.Bold), AutoSize = true, Margin = new Padding(0, 0, 0, (int)(8 * z)) };
+        const string whereKey = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad.";
+        var info = new Label { Text = afterTrial ? "Achetez Flocon pour garder la neige, puis entrez votre clé. " + whereKey
+                : whereKey + " Pas encore de clé ? Testez la neige gratuitement.",
             ForeColor = Color.FromArgb(96, 96, 96), AutoSize = true, MaximumSize = new Size(width, 0), Margin = new Padding(0, 0, 0, (int)(12 * z)), UseMnemonic = false };
         var box = new TextBox { Width = width, Margin = new Padding(0, 0, 0, (int)(14 * z)) };
         var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         Func<string, Button> button = words => new Button { Text = words, AutoSize = true, FlatStyle = FlatStyle.System,
             Padding = new Padding((int)(10 * z), (int)(3 * z), (int)(10 * z), (int)(3 * z)), Margin = new Padding(0, 0, (int)(8 * z), 0) };
-        var ok = button("Activer"); var buy = button("Acheter Flocon"); var leave = button("Quitter");
-        row.Controls.AddRange(new Control[] { ok, buy, leave });
+        var ok = button("Activer"); var test = button("Tester la neige"); var buy = button("Acheter Flocon"); var leave = button("Quitter");
+        test.FlatStyle = FlatStyle.Flat; test.BackColor = Color.FromArgb(245, 153, 51); test.ForeColor = Color.White;   // orange du chasse-neige
+        test.FlatAppearance.BorderSize = 0;
+        row.Controls.Add(ok);
+        if (!afterTrial) row.Controls.Add(test);
+        row.Controls.AddRange(new Control[] { buy, leave });
         col.Controls.AddRange(new Control[] { title, info, box, row });
         f.Controls.Add(col);
         f.AcceptButton = ok;
-        bool done = false;
+        int result = Quit;
+        test.Click += (o, e) => { result = Trial; f.Close(); };
         buy.Click += (o, e) => { try { Process.Start("https://www.flocon.be"); } catch (Exception) { } };
         leave.Click += (o, e) => f.Close();
         ok.Click += (o, e) => {
@@ -1251,18 +1262,19 @@ static class Licence {
             if (why != null) { info.Text = why; return; }
             prefs.SetValue("licence", key);
             prefs.SetValue("sceau", Seal(key, Machine()));
-            done = true;
+            prefs.SetValue("mode", 1);   // un essai fini a pu laisser la neige désactivée
+            result = Licensed;
             f.Close();
         };
         f.ShowDialog();
-        return done;
+        return result;
     }
 }
 
 // MARK: L'application : icône près de l'horloge, réglages, démarrage
 
 static class App {
-    public const string Version = "1.1";
+    public const string Version = "1.2";
     public static volatile bool enabled = true, locked, quit;
     public static volatile bool ploughAsked;   // le menu demande le chasse-neige ; la scène le fait partir
     public static volatile bool fillAsked;     // tests automatiques seulement
@@ -1271,7 +1283,7 @@ static class App {
     static RegistryKey prefs;
     static NotifyIcon tray;
     static Scene scene;
-    static ToolStripMenuItem startItem;
+    static ToolStripMenuItem startItem, onItem;
     static Form welcome;
 
     [STAThread]
@@ -1284,8 +1296,9 @@ static class App {
             if (!first) return 0;   // déjà lancée
             Application.EnableVisualStyles();
             prefs = Registry.CurrentUser.CreateSubKey(@"Software\Flocon");
-            if (!Licence.Check(prefs)) return 0;
-            enabled = (int)prefs.GetValue("mode", 1) != 0;
+            int access = Licence.Check(prefs);
+            if (access == Licence.Quit) return 0;
+            enabled = access == Licence.Trial || (int)prefs.GetValue("mode", 1) != 0;
             cadence = Math.Max(0, Math.Min(100, (int)prefs.GetValue("cadence", 60))) / 100f;
             SystemEvents.SessionSwitch += (o, e) => {   // écran verrouillé : la neige s'évapore, et repart de zéro au retour
                 if (e.Reason == SessionSwitchReason.SessionLock) locked = true;
@@ -1297,6 +1310,15 @@ static class App {
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
             if (Array.IndexOf(args, "--pilote") >= 0) Pilot();
+            if (access == Licence.Trial) {   // fin de l'essai : la neige s'évapore, puis la fenêtre de clé revient (pas de second essai)
+                var end = new System.Windows.Forms.Timer { Interval = Licence.TrialLength * 1000 };
+                end.Tick += (o, e) => {
+                    end.Stop();
+                    onItem.Checked = false;
+                    if (Licence.Check(prefs, true) == Licence.Licensed) onItem.Checked = true; else Application.Exit();
+                };
+                end.Start();
+            }
             if ((int)prefs.GetValue("accueilli", 0) == 0) {
                 var once = new System.Windows.Forms.Timer { Interval = 400 };
                 once.Tick += (o, e) => { once.Stop(); prefs.SetValue("accueilli", 1); Welcome(true); };
@@ -1312,7 +1334,7 @@ static class App {
 
     static void InstallTray() {
         var menu = new ContextMenuStrip();
-        var on = new ToolStripMenuItem("Neige activée") { Checked = enabled, CheckOnClick = true };
+        var on = onItem = new ToolStripMenuItem("Neige activée") { Checked = enabled, CheckOnClick = true };
         var send = new ToolStripMenuItem("Envoyer le chasse-neige", null, (o, e) => ploughAsked = true) { Enabled = enabled };
         on.CheckedChanged += (o, e) => { enabled = send.Enabled = on.Checked; prefs.SetValue("mode", enabled ? 1 : 0); };
         var bar = new TrackBar { Minimum = 0, Maximum = 100, Value = (int)(cadence * 100), TickStyle = TickStyle.None, AutoSize = false, Width = 190, Height = 28 };
