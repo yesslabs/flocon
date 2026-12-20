@@ -2133,11 +2133,6 @@ enum Licence {
         return .refused("Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.")
     }
 
-    static func looksLikeKey(_ text: String) -> Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .range(of: "^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{8}){3}$", options: .regularExpression) != nil
-    }
-
     /// Champ de la clé qui comprend lui-même ⌘V, ⌘C, ⌘X et ⌘A, en plus du menu Édition ajouté à la main.
     final class KeyField: NSTextField {
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -2201,10 +2196,6 @@ enum Licence {
             alert.addButton(withTitle: "Acheter Flocon")
             alert.addButton(withTitle: "Quitter")
             alert.window.initialFirstResponder = field
-            // une clé déjà copiée (depuis l'e-mail de reçu) est collée d'office : rien à faire au clavier
-            if field.stringValue.isEmpty, let copied = NSPasteboard.general.string(forType: .string), looksLikeKey(copied) {
-                field.stringValue = copied.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-            }
             alert.layout()
             if let test = alert.buttons.first(where: { $0.title == "Tester la neige" }) { paintOrange(test) }
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
@@ -2251,8 +2242,6 @@ if CommandLine.arguments.contains("--selftest") {
     func same(_ a: [(CGFloat, CGFloat)], _ b: [(CGFloat, CGFloat)]) -> Bool {
         a.count == b.count && zip(a, b).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
     }
-    precondition(Licence.looksLikeKey(" 8487ABCD-00000000-AAAAAAAA-ffffffff\n") && !Licence.looksLikeKey("bonjour")
-                 && !Licence.looksLikeKey("8487ABCD-00000000-AAAAAAAA"))
     precondition(same(subtract(0, 100, []), [(0, 100)]))
     precondition(same(subtract(0, 100, [(40, 60)]), [(0, 40), (60, 100)]))
     precondition(same(subtract(0, 100, [(-10, 30), (90, 200)]), [(30, 90)]))
