@@ -33,7 +33,8 @@ jobs:
         run: |
           textes() { osascript -e 'tell application "System Events" to get value of every static text of window 1 of process "Flocon"'; }
           open /Applications/Flocon.app
-          sleep 8
+          # le Mac Intel de GitHub met parfois plus de 8 s à ouvrir la fenêtre : on l'attend (45 s au plus)
+          for i in $(seq 45); do osascript -e 'tell application "System Events" to get window 1 of process "Flocon"' >/dev/null 2>&1 && break; sleep 1; done
           osascript -e 'tell application "System Events" to click button "Tester la neige" of window 1 of process "Flocon"'
           sleep 12
           pgrep -x Flocon
@@ -43,7 +44,8 @@ jobs:
           screencapture -x shots/0c-essai-termine.png
           textes | tee textes.txt
           grep -q "essai est termin" textes.txt
-          ! osascript -e 'tell application "System Events" to get button "Tester la neige" of window 1 of process "Flocon"'
+          # pas de second essai sans relancer Flocon (« ! commande » ne ferait pas échouer l'étape)
+          if osascript -e 'tell application "System Events" to get button "Tester la neige" of window 1 of process "Flocon"'; then exit 1; fi
           pkill -x Flocon
           sleep 2
       - name: Passe-droit des tests (ils n'ont pas de clé)
