@@ -94,6 +94,23 @@ Start-Process $exe
 Start-Sleep 6
 Photo "0-cle-demandee"
 Verifie ([W.U]::FindWindow([IntPtr]::Zero, "Flocon") -ne [IntPtr]::Zero) "la fenêtre de clé de licence est ouverte"
+
+# 1c. essai gratuit : « Tester la neige » donne 30 secondes de neige, puis la fenêtre de clé revient
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+function Element($nom) {
+    $c = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, $nom)
+    [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Descendants, $c)
+}
+$essai = Element "Tester la neige"
+Verifie ($essai -ne $null) "le bouton Tester la neige est présent"
+$essai.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+Start-Sleep 12
+Photo "0b-essai-neige"
+Verifie ((Element "L'essai est terminé") -eq $null) "pendant l'essai, pas de fenêtre de clé"
+Start-Sleep 25
+Photo "0c-essai-termine"
+Verifie ((Element "L'essai est terminé") -ne $null) "après 30 secondes, la fenêtre « L'essai est terminé » est revenue"
+Verifie ((Element "Tester la neige") -eq $null) "pas de second essai sans relancer Flocon"
 Stop-Process -Name Flocon -Force
 Start-Sleep 2
 $env:FLOCON_TEST = $secret
