@@ -1836,7 +1836,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             NSApp.terminate(nil)
             return
         }
-        guard Licence.check() else { NSApp.terminate(nil); return }
+        let access = Licence.check()
+        guard access != .quit else { NSApp.terminate(nil); return }
         // flocons juste au-dessus du fond d'écran, donc derrière toutes les fenêtres, le Dock et les icônes du bureau
         makePanel(NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1), SKView(), scene.back)
         // neige posée, boules et chasse-neige au-dessus des fenêtres, sous les menus déroulants
@@ -1920,7 +1921,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in self?.layout() }
-        setMode(UserDefaults.standard.object(forKey: "mode") as? Int ?? 1)
+        setMode(access == .trial ? 1 : UserDefaults.standard.object(forKey: "mode") as? Int ?? 1)
+        if access == .trial {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Licence.trialLength) { [weak self] in self?.endTrial() }
+        }
         // Tests automatiques : lancée avec --pilote, l'app obéit à des ordres envoyés de l'extérieur (voir .github/workflows)
         if CommandLine.arguments.contains("--pilote") {
             distributed.addObserver(forName: .init("app.flocon.mac.pilote"), object: nil, queue: .main) { [weak self] note in
@@ -2035,6 +2039,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    /// Fin de l'essai : la neige s'évapore, puis la fenêtre de clé revient, sans nouvel essai avant le prochain lancement.
+    private func endTrial() {
+        menu.cancelTracking()
+        setMode(0)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in   // après l'évaporation (0,7 s)
+            if Licence.check(afterTrial: true) == .licensed { setMode(1) } else { NSApp.terminate(nil) }
+        }
+    }
+
     private func applyPause() {
         let paused = mode == 0 || asleep || inactive || locked
         if paused {
@@ -2073,6 +2086,9 @@ enum Licence {
     }
 
     enum Answer { case ok, refused(String), offline }
+    enum Access { case licensed, trial, quit }
+
+    static let trialLength = 30.0   // durée de l'essai « Tester la neige », en secondes
 
     /// Demande à Gumroad. Pas de `increment` : on lit seulement le compteur d'activations.
     static func ask(_ product: String, _ key: String, increment: Bool) -> (json: [String: Any]?, offline: Bool) {
@@ -2114,13 +2130,33 @@ enum Licence {
         return .refused("Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.")
     }
 
-    /// Vrai si Flocon peut démarrer ; sinon la fenêtre de clé reste ouverte jusqu'à une clé valable ou « Quitter ».
-    static func check() -> Bool {
-        if let secret = ProcessInfo.processInfo.environment["FLOCON_TEST"], sha(secret) == testHash { return true }
+    /// macOS 26 ignore la couleur des boutons d'alerte : une pastille orange, transparente aux clics, recouvre le bouton.
+    private final class Pill: NSView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
+    static func paintOrange(_ button: NSButton) {
+        let pill = Pill(frame: button.bounds)
+        pill.autoresizingMask = [.width, .height]
+        pill.wantsLayer = true
+        pill.layer?.backgroundColor = NSColor(red: 0.96, green: 0.6, blue: 0.2, alpha: 1).cgColor
+        pill.layer?.cornerRadius = button.bounds.height / 2
+        let label = NSTextField(labelWithString: button.title)
+        label.font = button.font
+        label.textColor = .white
+        label.translatesAutoresizingMaskIntoConstraints = false
+        pill.addSubview(label)
+        NSLayoutConstraint.activate([label.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
+                                     label.centerYAnchor.constraint(equalTo: pill.centerYAnchor)])
+        button.addSubview(pill)
+    }
+
+    /// Sans clé valable, la fenêtre de clé reste ouverte jusqu'à une clé, un essai (« Tester la neige ») ou « Quitter ».
+    static func check(afterTrial: Bool = false) -> Access {
+        if let secret = ProcessInfo.processInfo.environment["FLOCON_TEST"], sha(secret) == testHash { return .licensed }
         let defaults = UserDefaults.standard
-        if let key = defaults.string(forKey: "licence"), defaults.string(forKey: "sceau") == seal(key, machine) { return true }
+        if let key = defaults.string(forKey: "licence"), defaults.string(forKey: "sceau") == seal(key, machine) { return .licensed }
         NSApp.activate(ignoringOtherApps: true)
-        var message = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad."
+        let whereKey = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad."
+        var message = afterTrial ? "Achetez Flocon pour garder la neige, puis entrez votre clé. " + whereKey
+            : whereKey + " Pas encore de clé ? Testez la neige gratuitement."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
         field.placeholderString = "XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
         // Sans menu Édition, ⌘V ne colle rien dans une app sans Dock.
@@ -2135,16 +2171,23 @@ enum Licence {
         NSApp.mainMenu?.addItem(editItem)
         while true {
             let alert = NSAlert()
-            alert.messageText = "Entrez votre clé de licence"
+            alert.messageText = afterTrial ? "L'essai est terminé" : "Entrez votre clé de licence"
             alert.informativeText = message
             alert.accessoryView = field
             alert.addButton(withTitle: "Activer")
-            alert.addButton(withTitle: "Quitter")
+            if !afterTrial {   // même orange que le bouton du chasse-neige
+                alert.addButton(withTitle: "Tester la neige")
+            }
             alert.addButton(withTitle: "Acheter Flocon")
+            alert.addButton(withTitle: "Quitter")
             alert.window.initialFirstResponder = field
-            switch alert.runModal() {
-            case .alertSecondButtonReturn: return false
-            case .alertThirdButtonReturn: NSWorkspace.shared.open(URL(string: "https://www.flocon.be")!); continue
+            alert.layout()
+            if let test = alert.buttons.first(where: { $0.title == "Tester la neige" }) { paintOrange(test) }
+            let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            switch alert.buttons[index].title {
+            case "Quitter": return .quit
+            case "Tester la neige": return .trial
+            case "Acheter Flocon": NSWorkspace.shared.open(URL(string: "https://www.flocon.be")!); continue
             default: break
             }
             let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -2153,7 +2196,8 @@ enum Licence {
             case .ok:
                 defaults.set(key, forKey: "licence")
                 defaults.set(seal(key, machine), forKey: "sceau")
-                return true
+                defaults.set(1, forKey: "mode")   // un essai fini a pu laisser la neige désactivée
+                return .licensed
             case .refused(let why): message = why
             case .offline: message = "Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez."
             }
