@@ -1315,11 +1315,13 @@ static class App {
                 end.Tick += (o, e) => {
                     end.Stop();
                     onItem.Checked = false;
-                    if (Licence.Check(prefs, true) == Licence.Licensed) onItem.Checked = true; else Application.Exit();
+                    if (Licence.Check(prefs, true) != Licence.Licensed) { Application.Exit(); return; }
+                    onItem.Checked = true;
+                    if ((int)prefs.GetValue("accueilli", 0) == 0) { prefs.SetValue("accueilli", 1); Welcome(true); }
                 };
                 end.Start();
             }
-            if ((int)prefs.GetValue("accueilli", 0) == 0) {
+            if ((int)prefs.GetValue("accueilli", 0) == 0 && access != Licence.Trial) {   // essai : la neige tout de suite
                 var once = new System.Windows.Forms.Timer { Interval = 400 };
                 once.Tick += (o, e) => { once.Stop(); prefs.SetValue("accueilli", 1); Welcome(true); };
                 once.Start();

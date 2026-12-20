@@ -29,6 +29,23 @@ jobs:
           screencapture -x shots/0-cle-demandee.png
           pkill -x Flocon
           sleep 2
+      - name: Essai gratuit de 30 secondes, puis la fenêtre de clé revient
+        run: |
+          textes() { osascript -e 'tell application "System Events" to get value of every static text of window 1 of process "Flocon"'; }
+          open /Applications/Flocon.app
+          sleep 8
+          osascript -e 'tell application "System Events" to click button "Tester la neige" of window 1 of process "Flocon"'
+          sleep 12
+          pgrep -x Flocon
+          screencapture -x shots/0b-essai-neige.png
+          sleep 25
+          pgrep -x Flocon
+          screencapture -x shots/0c-essai-termine.png
+          textes | tee textes.txt
+          grep -q "essai est termin" textes.txt
+          ! osascript -e 'tell application "System Events" to get button "Tester la neige" of window 1 of process "Flocon"'
+          pkill -x Flocon
+          sleep 2
       - name: Passe-droit des tests (ils n'ont pas de clé)
         run: launchctl setenv FLOCON_TEST "${{ secrets.FLOCON_TEST }}"
       - name: Premier lancement (écran d'accueil)

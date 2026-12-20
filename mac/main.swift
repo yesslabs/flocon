@@ -1881,7 +1881,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.delegate = self
         menuHost = host
         // premier lancement : on accueille d'abord, l'icône de la barre des menus arrive à la fin de la présentation
-        if UserDefaults.standard.bool(forKey: "accueilli") { installStatusItem() } else { showWelcome() }
+        // pendant l'essai, pas de présentation : la neige tout de suite ; elle viendra après l'activation de la clé
+        if UserDefaults.standard.bool(forKey: "accueilli") || access == .trial { installStatusItem() } else { showWelcome() }
 
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -2044,7 +2045,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.cancelTracking()
         setMode(0)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in   // après l'évaporation (0,7 s)
-            if Licence.check(afterTrial: true) == .licensed { setMode(1) } else { NSApp.terminate(nil) }
+            guard Licence.check(afterTrial: true) == .licensed else { NSApp.terminate(nil); return }
+            setMode(1)
+            if !UserDefaults.standard.bool(forKey: "accueilli") { showWelcome() }
         }
     }
 
@@ -2130,6 +2133,23 @@ enum Licence {
         return .refused("Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.")
     }
 
+    static func looksLikeKey(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .range(of: "^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{8}){3}$", options: .regularExpression) != nil
+    }
+
+    /// Champ de la clé qui comprend lui-même ⌘V, ⌘C, ⌘X et ⌘A, en plus du menu Édition ajouté à la main.
+    final class KeyField: NSTextField {
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            let actions = ["v": #selector(NSText.paste(_:)), "c": #selector(NSText.copy(_:)),
+                           "x": #selector(NSText.cut(_:)), "a": #selector(NSText.selectAll(_:))]
+            if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+               let action = actions[event.charactersIgnoringModifiers ?? ""],
+               let editor = currentEditor(), NSApp.sendAction(action, to: editor, from: self) { return true }
+            return super.performKeyEquivalent(with: event)
+        }
+    }
+
     /// macOS 26 ignore la couleur des boutons d'alerte : une pastille orange, transparente aux clics, recouvre le bouton.
     private final class Pill: NSView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
     static func paintOrange(_ button: NSButton) {
@@ -2153,13 +2173,13 @@ enum Licence {
         if let secret = ProcessInfo.processInfo.environment["FLOCON_TEST"], sha(secret) == testHash { return .licensed }
         let defaults = UserDefaults.standard
         if let key = defaults.string(forKey: "licence"), defaults.string(forKey: "sceau") == seal(key, machine) { return .licensed }
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate(ignoringOtherApps: true)   // la fin de l'essai arrive pendant qu'on est dans une autre app
         let whereKey = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad."
         var message = afterTrial ? "Achetez Flocon pour garder la neige, puis entrez votre clé. " + whereKey
             : whereKey + " Pas encore de clé ? Testez la neige gratuitement."
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
+        let field = KeyField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
         field.placeholderString = "XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
-        // Sans menu Édition, ⌘V ne colle rien dans une app sans Dock.
+        // Sans menu Édition, ⌘V ne colle rien dans une app sans Dock (KeyField le gère aussi, par sécurité).
         let edit = NSMenu(title: "Édition")
         edit.addItem(withTitle: "Couper", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         edit.addItem(withTitle: "Copier", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
@@ -2181,6 +2201,10 @@ enum Licence {
             alert.addButton(withTitle: "Acheter Flocon")
             alert.addButton(withTitle: "Quitter")
             alert.window.initialFirstResponder = field
+            // une clé déjà copiée (depuis l'e-mail de reçu) est collée d'office : rien à faire au clavier
+            if field.stringValue.isEmpty, let copied = NSPasteboard.general.string(forType: .string), looksLikeKey(copied) {
+                field.stringValue = copied.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            }
             alert.layout()
             if let test = alert.buttons.first(where: { $0.title == "Tester la neige" }) { paintOrange(test) }
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
@@ -2227,6 +2251,8 @@ if CommandLine.arguments.contains("--selftest") {
     func same(_ a: [(CGFloat, CGFloat)], _ b: [(CGFloat, CGFloat)]) -> Bool {
         a.count == b.count && zip(a, b).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
     }
+    precondition(Licence.looksLikeKey(" 8487ABCD-00000000-AAAAAAAA-ffffffff\n") && !Licence.looksLikeKey("bonjour")
+                 && !Licence.looksLikeKey("8487ABCD-00000000-AAAAAAAA"))
     precondition(same(subtract(0, 100, []), [(0, 100)]))
     precondition(same(subtract(0, 100, [(40, 60)]), [(0, 40), (60, 100)]))
     precondition(same(subtract(0, 100, [(-10, 30), (90, 200)]), [(30, 90)]))
