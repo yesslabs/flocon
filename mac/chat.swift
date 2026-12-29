@@ -15,7 +15,7 @@ func leap(from a: CGPoint, to b: CGPoint, lift: CGFloat, g: CGFloat) -> CGVector
 }
 
 let catGravity: CGFloat = 1900
-let catThrowGravity: CGFloat = 1250   // lancé à la main, il vole plus longtemps
+let catThrowGravity: CGFloat = 650   // lancé à la main, il vole plus longtemps
 let catSize: CGFloat = 1.35   // échelle du dessin
 
 private enum Art {
