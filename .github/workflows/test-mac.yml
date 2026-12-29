@@ -127,7 +127,38 @@ jobs:
           essai osascript -e 'tell application "System Events" to key code 53'
           sleep 1
           kill %1 2>/dev/null || true
-      - name: Maltraitance (ordres en rafale)
+      - name: Chat, fenêtre ouverte puis fermée sous lui
+        run: |
+          . mac/tests/outils.sh
+          # la fenêtre de test restante a son bord en haut à 300 pt, de x = 620 à 920
+          pilote chat
+          sleep 3
+          photo 17-chat
+          pilote 'pose 770 300'
+          sleep 1
+          fenetre nouvelle    # au même endroit, par-dessus
+          sleep 1
+          photo 18-chat-fenetre-ouverte
+          fenetre ferme       # celle de derrière
+          sleep 1
+          fenetre ferme       # celle qui le porte
+          sleep 2
+          photo 19-chat-fenetre-fermee
+          cp "$(getconf DARWIN_USER_TEMP_DIR)flocon-chat.txt" shots/chat.txt
+          python3 mac/tests/chat.py shots/chat.txt
+          fenetre nouvelle
+      - name: Chat sans la neige
+        run: |
+          . mac/tests/outils.sh
+          pilote off
+          sleep 3
+          photo 20-chat-seul
+          pilote sans-chat
+          sleep 2
+          photo 21-sans-chat
+          pilote chat
+          pilote on
+          sleep 3
         run: |
           . mac/tests/outils.sh
           for i in 1 2 3 4 5 6 7 8; do

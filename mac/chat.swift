@@ -120,6 +120,7 @@ final class Cat {
     private(set) var pos = CGPoint.zero
     private var vel = CGVector.zero
     private var on: (k: Int, dx: CGFloat)?
+    var support: Int? { on?.k }
     private var seat: Surface?                       // son rebord à l'image précédente
     private var covered: CGFloat = 0                 // temps passé recouvert par une fenêtre
     private var sink: CGFloat = 0                    // pattes enfoncées dans la neige
@@ -342,7 +343,13 @@ final class Cat {
             return false
         }
         guard let f = scene.catFloor(o.k, s.x0 + o.dx) else {
-            let x = s.x0 + o.dx
+            let x = s.x0 + o.dx, over = scene.catCover(pos.x, above: pos.y - sink)
+            if let over, abs(over.y - (pos.y - sink)) <= 4, let top = scene.catSurfaces[over.k] {   // ouverte à la même hauteur
+                on = (over.k, pos.x - top.x0)
+                seat = top
+                covered = 0
+                return false
+            }
             if x > s.x0 + 6, x < s.x1 - 6, covered < 0.25 {   // recouvert : il laisse la fenêtre finir de s'ouvrir
                 covered += dt
                 vx = 0
@@ -350,7 +357,7 @@ final class Cat {
             }
             covered = 0
             // une fenêtre s'est ouverte par-dessus lui : il saute sur elle plutôt que de tomber à travers
-            if let up = scene.catCover(pos.x, above: pos.y - sink), up.y - pos.y < 520 {
+            if let up = over, up.y - pos.y < 520 {
                 on = nil
                 vel = leap(from: CGPoint(x: pos.x, y: pos.y - sink), to: CGPoint(x: pos.x, y: up.y), lift: 20, g: catGravity)
                 sink = 0

@@ -456,7 +456,7 @@ final class SnowScene: SKScene {
     private var plough: SKSpriteNode?
     private var pile: SKShapeNode?
     private var collected: CGFloat = 0
-    private var dockRect: CGRect?
+    var dockRect: CGRect?
     private var clock: TimeInterval = 0
     private var lastSpaceChange: TimeInterval = -10
     private var tick = 0
@@ -1631,6 +1631,7 @@ final class SnowScene: SKScene {
     // MARK: Chat
 
     var cat: Cat?
+    var catTrace: FileHandle?         // test automatique seulement (--pilote)
     private var catHeld = false
 
     func setCat(_ on: Bool) {
@@ -1660,10 +1661,10 @@ final class SnowScene: SKScene {
         return (CGPoint(x: x + lead.dx, y: s.y + lead.dy), max(0, l.bed[c] + l.h[c]))
     }
 
-    /// Le dessus le plus proche au-dessus du point : la fenêtre qui vient de s'ouvrir par-dessus le chat.
+    /// Le dessus le plus proche à cette hauteur ou au-dessus : la fenêtre qui vient de s'ouvrir par-dessus le chat.
     func catCover(_ x: CGFloat, above y: CGFloat) -> (k: Int, y: CGFloat)? {
         var best: (k: Int, y: CGFloat)?
-        for (k, s) in catSurfaces where s.covers(x - 6) && s.covers(x + 6) && s.y > y + 4 && s.y < (best?.y ?? .greatestFiniteMagnitude) {
+        for (k, s) in catSurfaces where s.covers(x - 6) && s.covers(x + 6) && s.y > y - 4 && s.y < (best?.y ?? .greatestFiniteMagnitude) {
             best = (k, s.y)
         }
         return best
@@ -1794,6 +1795,9 @@ final class SnowScene: SKScene {
         }
         stepItems(dt)
         cat?.step(dt, mouse: mouse)
+        if let catTrace, let cat {
+            catTrace.write(Data("\(clock) \(cat.pos.x) \(cat.pos.y) \(cat.support.map(String.init) ?? "-")\n".utf8))
+        }
         stepGrains(dt)
         stepMotes(dt)
         stepPlough(dt)
@@ -2024,20 +2028,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             },
             plough: { [weak self] in self?.menu.cancelTracking(); self?.scene.sendPlough() },
             about: { [weak self] in self?.menu.cancelTracking(); self?.showWelcome() },
-            setCat: { [weak self] on in
-                guard let self else { return }
-                self.settings.cat = on
-                UserDefaults.standard.set(on, forKey: "chat")
-                self.scene.setCat(on)
-                guard self.mode == 0 else { return }
-                if on { self.showCatAlone(); return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {   // après le petit nuage de son départ
-                    guard self.mode == 0, !self.settings.cat else { return }
-                    self.views[2].isPaused = true
-                    self.panels[2].ignoresMouseEvents = true
-                    self.panels[2].orderOut(nil)
-                }
-            }))
+            setCat: { [weak self] in self?.setCat($0) }))
         let item = NSMenuItem()
         item.view = host
         menu.addItem(item)
@@ -2091,8 +2082,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         // Tests automatiques : lancée avec --pilote, l'app obéit à des ordres envoyés de l'extérieur (voir .github/workflows)
         if CommandLine.arguments.contains("--pilote") {
+            // position du chat à chaque image, pour que le test y cherche des à-coups
+            let trace = NSTemporaryDirectory() + "flocon-chat.txt"
+            FileManager.default.createFile(atPath: trace, contents: nil)
+            scene.catTrace = FileHandle(forWritingAtPath: trace)
             distributed.addObserver(forName: .init("app.flocon.mac.pilote"), object: nil, queue: .main) { [weak self] note in
-                switch note.object as? String {
+                let order = note.object as? String ?? ""
+                if order.hasPrefix("pose "), let self {   // « pose x haut » : lâche le chat juste au-dessus de ce point
+                    let n = order.split(separator: " ").compactMap { Double($0) }
+                    if n.count == 2 { self.scene.cat?.start(at: CGPoint(x: n[0], y: self.scene.size.height - n[1] + 30)) }
+                    return
+                }
+                switch order {
+                case "chat": self?.setCat(true)
+                case "sans-chat": self?.setCat(false)
                 case "chasse": self?.scene.sendPlough()
                 case "off": self?.setMode(0)
                 case "on": self?.setMode(1)
@@ -2205,6 +2208,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                     NSAnimationContext.runAnimationGroup { $0.duration = 0.5; for panel in panels { panel.animator().alphaValue = 1 } }
                 }
             }
+        }
+    }
+
+    private func setCat(_ on: Bool) {
+        settings.cat = on
+        UserDefaults.standard.set(on, forKey: "chat")
+        scene.setCat(on)
+        guard mode == 0 else { return }
+        if on { showCatAlone(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in   // après le petit nuage de son départ
+            guard mode == 0, !settings.cat else { return }
+            views[2].isPaused = true
+            panels[2].ignoresMouseEvents = true
+            panels[2].orderOut(nil)
         }
     }
 
@@ -2497,6 +2514,20 @@ if CommandLine.arguments.contains("--selftest") {
     precondition(path.allSatisfy { $0.y == 400 })        // recouvert : il attend que la fenêtre soit en place…
     run(90) { _ in [win(3, 300, 300, 400, 200), a] }
     precondition(kitty.pos.y == 500)                     // … puis saute dessus
+    kitty = Cat(scene: yard)
+    kitty.start(at: CGPoint(x: 500, y: 420))
+    run(30) { _ in [a] }
+    run(30) { _ in [win(4, 200, 400, 600, 300), a] }
+    precondition(path.allSatisfy { $0.y == 400 } && kitty.support == 4)   // ouverte au même endroit : il passe dessus sans bouger
+    yard.dockTop = 80
+    yard.dockRect = CGRect(x: 300, y: 720, width: 400, height: 75)
+    kitty = Cat(scene: yard)
+    kitty.start(at: CGPoint(x: 450, y: 100))
+    run(30) { _ in [] }
+    precondition(kitty.support == dockKey)
+    yard.dockRect = CGRect(x: 270, y: 720, width: 460, height: 75)
+    run(20) { _ in [] }
+    precondition(path.allSatisfy { $0.x == 450 } && kitty.support == dockKey)   // le Dock s'élargit : il reste en place
     print("selftest ok")
     exit(0)
 }
