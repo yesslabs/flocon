@@ -15,6 +15,7 @@ func leap(from a: CGPoint, to b: CGPoint, lift: CGFloat, g: CGFloat) -> CGVector
 }
 
 let catGravity: CGFloat = 1900
+let catThrowGravity: CGFloat = 1250   // lancé à la main, il vole plus longtemps
 let catSize: CGFloat = 1.35   // échelle du dessin
 
 private enum Art {
@@ -102,10 +103,10 @@ private enum Tail {
 }
 
 final class Cat {
-    private enum Mode { case air, stand, sit, groom, sleep, crouch, held, pet, shake, stretch }
+    private enum Mode { case air, stand, sit, groom, sleep, crouch, held, pet, stretch }
     private unowned let scene: SnowScene
     private let root = SKNode(), body = SKNode(), head = SKNode(), eyes = SKNode()
-    private let shadow: SKShapeNode, cap: SKShapeNode, lids: SKShapeNode, mouth: SKShapeNode
+    private let shadow: SKShapeNode, lids: SKShapeNode, mouth: SKShapeNode
     private var legs: [SKNode] = []      // arrière loin, avant loin, arrière près, avant près
     private var ears: [SKNode] = []
     private var pupils: [SKNode] = []
@@ -129,7 +130,6 @@ final class Cat {
     private var cool: CGFloat = 0                    // repos entre deux sauts vers le curseur
     private var nextIdea: CGFloat = 2                // prochaine envie quand on ne joue pas avec lui
     private var blink: CGFloat = 3, earTwitch: CGFloat = 4, scared: CGFloat = 0
-    private var snow: CGFloat = 0                    // neige tombée sur son dos, de 0 à 1
     private var stroke: CGFloat = 0                  // caresses du curseur
     private var pets = 0
     private var hand = CGPoint.zero, handVel: CGFloat = 0, grabStart = CGPoint.zero, pressing = false
@@ -156,10 +156,6 @@ final class Cat {
         body.position = Art.pt(0, 17)
         body.addChild(Art.shape(Art.oval(0, 0, 42, 23), Art.fur))
         body.addChild(Art.shape(Art.oval(7, -5.5, 17, 8.5), Art.cream, nil, z: 0.01))
-        cap = Art.shape(Art.oval(0, 0, 28, 8), .white, rgb(0.78, 0.84, 0.95), 0.8, z: 0.02)
-        cap.position = Art.pt(-3, 11.5)
-        cap.setScale(0.01)
-        body.addChild(cap)
         root.addChild(body)
 
         head.position = Art.pt(19, 28)
@@ -266,7 +262,7 @@ final class Cat {
         var v = CGVector(dx: (hand.x - first.p.x) / span, dy: (hand.y - first.p.y) / span)
         let sp = hypot(v.dx, v.dy)
         if sp > 2400 { v = CGVector(dx: v.dx * 2400 / sp, dy: v.dy * 2400 / sp) }
-        thrown = sp > 700
+        thrown = true   // lâché ou lancé : vol plus léger
         vel = v
         set(.air)
     }
@@ -283,7 +279,6 @@ final class Cat {
         mouseSpeed += (moved / dt - mouseSpeed) * min(1, dt * 10)
         lastMouse = mouse
         let grounded = mode != .held && mode != .air
-        if grounded { snow = min(1, snow + scene.catSnowfall * dt / (mode == .sleep ? 16 : 35)) }
         // passer le curseur sur lui, c'est le caresser
         if grounded && !pressing && hit(mouse) && moved > 1 { stroke += moved } else { stroke = max(0, stroke - dt * 120) }
         if stroke > 260 && grounded && mode != .pet && mode != .sleep { stroke = 0; set(.pet) }
@@ -308,13 +303,6 @@ final class Cat {
             pets += 1
             heartT = 0
             if pets % 3 == 0 { say("Rrrrr ♥") }
-        case .shake:
-            if snow > 0.05 {   // il s'ébroue : la neige de son dos vole tout autour
-                let back = body.convert(CGPoint(x: -2, y: 12), to: scene)
-                scene.catFling(snow * 36, at: back, v: CGVector(dx: 0, dy: 170))
-                scene.catPuff(back, 6 + snow * 6)
-            }
-            snow = 0
         default: break
         }
     }
@@ -342,7 +330,7 @@ final class Cat {
 
     private func stepAir(_ dt: CGFloat) {
         let W = scene.size.width
-        vel.dy -= catGravity * dt
+        vel.dy -= (thrown ? catThrowGravity : catGravity) * dt
         var n = CGPoint(x: pos.x + vel.dx * dt, y: pos.y + vel.dy * dt)
         if n.x < 16 { n.x = 16; vel.dx = abs(vel.dx) * 0.4 } else if n.x > W - 16 { n.x = W - 16; vel.dx = -abs(vel.dx) * 0.4 }
         if abs(vel.dx) > 30 { dir = vel.dx > 0 ? 1 : -1 }
@@ -366,7 +354,7 @@ final class Cat {
         set(.stand)
         scene.catPrint(k, x - 8 * catSize)
         scene.catPrint(k, x + 8 * catSize)
-        if !greeted { greeted = true; say("Miaou !") } else if thrown { say("Mraou !") }
+        if !greeted { greeted = true; say("Miaou !") } else if thrown && (impact > 900 || abs(vel.dx) > 700) { say("Mraou !") }
         thrown = false
     }
 
@@ -399,7 +387,6 @@ final class Cat {
         let playful = near && still < 3 && !pressing
         switch mode {
         case .stand:
-            if snow > 0.75 && !playful { set(.shake); return }
             if playful { play(m) } else { alone(dt) }
         case .sit:
             if playful && (mouseSpeed > 300 || modeT > 1.5) { set(.stand) }
@@ -412,11 +399,9 @@ final class Cat {
             if zzz <= 0 { zzz = 1.4; snore() }
             if still < 0.1 && mouseSpeed > 150 && abs(m.x - pos.x) < 260 && abs(m.y - pos.y) < 200 { set(.stretch) }
         case .stretch:
-            if modeT > 1.8 { set(snow > 0.3 ? .shake : .stand) }
+            if modeT > 1.8 { set(.stand) }
         case .pet:
             if modeT > 2.4 { set(.stand) }
-        case .shake:
-            if modeT > 0.9 { set(.stand) }
         case .crouch:
             if modeT > crouchFor { launch() }
         default: break
@@ -563,8 +548,6 @@ final class Cat {
             rest = Tail.hang; stiff = 6; sway = 0.08; scarf = [-.pi / 2, -.pi / 2, -.pi / 2]
         case .pet:
             p.headRot = 0.22; p.lids = 1; p.ears = -0.1; rest = Tail.proud; sway = 0.08; swayRate = 14
-        case .shake:
-            p.lids = 0.6
         case .stretch:
             if modeT < 0.9 { p.bodyRot = -0.28; p.bodyY = 12.5; p.headX = 23; p.headY = 17; p.frontRot = 0.95; p.rearRot = -0.25; rest = Tail.proud }
             else { p.headRot = 0.4; p.mouth = 1; p.lids = 0.8 }
@@ -587,7 +570,6 @@ final class Cat {
         q.headY -= 6 * squash
         if mode == .crouch && pounce { q.bodyX += sin(t * 24) * 1.3; q.bodyRot += sin(t * 24) * 0.03 }   // il remue le derrière
         if mode == .pet { q.bodyX += sin(t * 70) * 0.35 }   // il ronronne
-        if mode == .shake { let s = sin(modeT * 46) * 0.16 * max(0, 1 - modeT / 0.9); q.bodyRot += s; q.headRot -= s * 1.8 }
 
         body.position = CGPoint(x: q.bodyX, y: q.bodyY)
         body.zRotation = q.bodyRot
@@ -600,7 +582,7 @@ final class Cat {
         let hw = head.convert(CGPoint.zero, to: scene)
         let gaze = near ? m : CGPoint(x: hw.x + dir * 120, y: hw.y - 5)
         let gx = (gaze.x - hw.x) * dir, gy = gaze.y - hw.y
-        let calm = mode == .sleep || mode == .pet || mode == .groom || mode == .shake
+        let calm = mode == .sleep || mode == .pet || mode == .groom
         look += ((calm ? 0 : max(-0.45, min(0.55, atan2(gy, max(abs(gx), 30)) * 0.55))) - look) * k
         head.zRotation = q.headRot + look
         if near && gx < -60 && ((mode == .stand && targetX == nil && abs(vx) < 8) || mode == .sit) { dir = -dir }   // il se retourne
@@ -630,9 +612,6 @@ final class Cat {
             leg.yScale = fold
             leg.alpha = min(1, max(0, (fold - 0.3) / 0.3))
         }
-        cap.xScale = 0.35 + 0.65 * snow
-        cap.yScale = max(0.01, snow)
-        cap.alpha = snow > 0.03 ? 1 : 0
 
         if mode != .held { spin *= exp(-dt * 9) }   // il retombe toujours sur ses pattes
         root.position = pos

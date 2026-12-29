@@ -1630,8 +1630,6 @@ final class SnowScene: SKScene {
 
     var catSurfaces: [Int: Surface] { surfaces }
     var catPlough: CGFloat? { plough?.position.x }
-    var snowing = true                // faux quand la neige est désactivée et que seul le chat reste
-    var catSnowfall: CGFloat { bare || !snowing ? 0 : CGFloat(flakes.count) / 900 }
 
     /// Où poser les pattes sur le rebord `k` à l'abscisse `x` (là où il est affiché), et l'épaisseur de neige.
     func catFloor(_ k: Int, _ x: CGFloat) -> (p: CGPoint, snow: CGFloat)? {
@@ -1699,10 +1697,6 @@ final class SnowScene: SKScene {
         guard l.h[c] > 1.2 else { return }
         l.h[c] -= min(1.6, l.h[c] * 0.35)
         dirty.insert(k)
-    }
-
-    func catFling(_ area: CGFloat, at p: CGPoint, v: CGVector) {
-        release(area, at: p, v: v, spread: CGSize(width: 14, height: 4), scatter: 0.8)
     }
 
     func catPuff(_ p: CGPoint, _ size: CGFloat) { puff(at: p, size: size, force: 0.6) }
@@ -2147,7 +2141,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         self.mode = mode
         UserDefaults.standard.set(mode, forKey: "mode")
         settings.enabled = mode != 0
-        scene.snowing = mode != 0
         if mode == 0 {
             // la neige posée s'évapore et les flocons s'effacent, puis seulement on arrête tout
             scene.releaseDrag()
