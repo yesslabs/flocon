@@ -733,7 +733,8 @@ final class SnowScene: SKScene {
                                   radius: min(widget ? 28 : windowRadius, r.width / 2, r.height / 2), margin: widget ? 8 : 0)
             }
             let free = subtract(max(r.minX, 0), min(r.maxX, W), covered)
-            if !free.isEmpty { walk[id] = Surface(x0: r.minX, x1: r.maxX, y: H - r.minY, visible: free, maxH: 12) }
+            // même entièrement recouverte, elle compte : le chat qui s'y trouve sait alors qu'il doit sauter sur l'autre
+            walk[id] = Surface(x0: r.minX, x1: r.maxX, y: H - r.minY, visible: free, maxH: 12)
         }
         // le sol disparaît derrière les fenêtres qui descendent jusqu'en bas de l'écran, et ne passe pas devant le Dock
         var low = front.filter { $0.maxY > H - 12 }.map { ($0.minX, $0.maxX) }
@@ -2242,10 +2243,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Fin de l'essai : la neige s'évapore, puis la fenêtre de clé revient, sans nouvel essai avant le prochain lancement.
     private func endTrial() {
         menu.cancelTracking()
+        let cat = settings.cat   // le chat aussi fait partie de l'essai ; son réglage est gardé
+        if cat { setCat(false); UserDefaults.standard.set(true, forKey: "chat") }
         setMode(0)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in   // après l'évaporation (0,7 s)
             guard Licence.check(afterTrial: true) == .licensed else { NSApp.terminate(nil); return }
             setMode(1)
+            if cat { setCat(true) }
             if !UserDefaults.standard.bool(forKey: "accueilli") { showWelcome() }
         }
     }
@@ -2510,9 +2514,9 @@ if CommandLine.arguments.contains("--selftest") {
     kitty = Cat(scene: yard)   // un chat neuf, avant qu'il ait envie de se promener
     kitty.start(at: CGPoint(x: 500, y: 420))
     run(30) { _ in [a] }
-    run(5) { _ in [win(3, 300, 300, 400, 200), a] }
+    run(5) { _ in [win(3, 150, 300, 700, 500), a] }
     precondition(path.allSatisfy { $0.y == 400 })        // recouvert : il attend que la fenêtre soit en place…
-    run(90) { _ in [win(3, 300, 300, 400, 200), a] }
+    run(90) { _ in [win(3, 150, 300, 700, 500), a] }
     precondition(kitty.pos.y == 500)                     // … puis saute dessus
     kitty = Cat(scene: yard)
     kitty.start(at: CGPoint(x: 500, y: 420))

@@ -236,6 +236,56 @@ Verifie ($e.chasse -eq "0") "le chasse-neige est reparti"
 Verifie ($e.bonhommes -eq "0") "le chasse-neige a renversé le bonhomme"
 Verifie ([int]$e.neige_sol -lt $avant * 0.5) "le chasse-neige a dégagé le sol"
 
+# 6f. le chat : il se pose, saute sur une fenêtre ouverte par-dessus lui, retombe quand elle disparaît
+Ordre "chat"
+Start-Sleep 3
+Photo "6i-chat"
+Verifie ((Etat "chat").chat -eq "1") "le chat est là"
+Ordre "pose 770 280"
+Start-Sleep 1
+$e = Etat "chat-pose"
+Verifie ($e.chat_sur -eq "fenetre" -and [math]::Abs([int]$e.chat_y - 300) -lt 20) "le chat tient sur la fenêtre"
+Photo "6j-chat-fenetre"
+Fenetre "Fenetre du chat" 560 240 420 300
+$e = Etat "chat-recouvert"
+Photo "6k-chat-saute"
+Verifie ($e.chat_sur -eq "fenetre" -and [math]::Abs([int]$e.chat_y - 240) -lt 20) "il a sauté sur la fenêtre ouverte par-dessus lui"
+[W.U]::PostMessage([W.U]::FindWindow([IntPtr]::Zero, "Fenetre du chat"), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+Start-Sleep 2
+$e = Etat "chat-fermee"
+Verifie ($e.chat_sur -eq "fenetre" -and [math]::Abs([int]$e.chat_y - 300) -lt 20) "fenêtre fermée : il retombe sur celle du dessous"
+[W.U]::ShowWindow([W.U]::FindWindow([IntPtr]::Zero, "Deuxieme fenetre"), 6) | Out-Null
+Start-Sleep 2
+$e = Etat "chat-sol"
+Verifie ($e.chat_sur -eq "sol" -and [math]::Abs([int]$e.chat_y - $sol) -lt 30) "fenêtre réduite : il retombe au sol"
+Photo "6l-chat-sol"
+# on le soulève, puis on le lâche
+$x = [int]$e.chat_x; $y = [int]$e.chat_y - 25
+Souris $x $y; Start-Sleep -Milliseconds 200; Bouton 2
+Glisse $x $y $x ($y - 250)
+$e = Etat "chat-tenu"
+Photo "6m-chat-tenu"
+Verifie ($e.chat_sur -eq "-" -and [int]$e.chat_y -lt $sol - 150) "la souris soulève le chat"
+Bouton 4
+Start-Sleep 2
+Verifie ((Etat "chat-lache").chat_sur -ne "-") "lâché, il retombe sur ses pattes"
+# un clic : il ronronne
+$e = Etat "chat-avant-clic"
+Souris ([int]$e.chat_x) ([int]$e.chat_y - 25); Start-Sleep -Milliseconds 200; Bouton 2; Bouton 4
+Photo "6n-chat-ronronne"
+Ordre "off"
+Start-Sleep 2
+$e = Etat "chat-seul"
+Photo "6o-chat-seul"
+Verifie ($e.etat -eq "2" -and $e.chat -eq "1") "neige désactivée, le chat reste"
+Ordre "sans-chat"
+Start-Sleep 2
+Photo "6p-sans-chat"
+Verifie ((Etat "sans-chat").chat -ne "1") "le chat est parti"
+Ordre "on"
+[W.U]::ShowWindow([W.U]::FindWindow([IntPtr]::Zero, "Deuxieme fenetre"), 9) | Out-Null
+Start-Sleep 2
+
 # 7. verrouillage puis déverrouillage
 Ordre "verrou"
 Start-Sleep 2
@@ -258,6 +308,7 @@ $e = Etat "on"
 Verifie ($e.etat -eq "0" -and [int]$e.flocons -gt 100) "réactivé : il neige de nouveau"
 
 # 9. maltraitance : ordres et déplacements en rafale
+Ordre "chat"
 foreach ($i in 1..8) {
     Ordre "off"; Ordre "on"; Ordre "verrou"; Ordre "deverrou"
     Bouge "Deuxieme fenetre" (100 + $i * 30) 200 (250 + $i * 40) 300

@@ -3,6 +3,8 @@ import sys
 rows = [l.split() for l in open(sys.argv[1]) if len(l.split()) == 4]
 rows = [(float(t), float(x), float(y), k) for t, x, y, k in rows]
 assert len(rows) > 60, f"trop peu de relevés : {len(rows)}"
+# avant que le test ne le place en x = 770, le chat vit sa vie : ses bonds vers le curseur ne sont pas des à-coups
+rows = rows[next((i for i, r in enumerate(rows) if r[1] == 770), len(rows)):]
 windows = [i for i, r in enumerate(rows) if r[3] not in ("-", "-1", "-2")]
 assert windows, "le chat ne s'est jamais posé sur la fenêtre"
 last = windows[-1]

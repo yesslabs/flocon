@@ -4,6 +4,7 @@
 //   - « fond », tout en bas de la pile des fenêtres, que les clics traversent : les flocons tombent derrière les fenêtres ;
 //   - « avant », toujours au-dessus : la neige posée, celle qui vole, les boules, le bonhomme et le chasse-neige.
 //     Les clics le traversent aussi, sauf dans la neige et sur une boule.
+// Le chat (« Mon chat ») est dans Chat.cs ; il vit dans le calque « avant », même quand la neige est désactivée.
 // L'icône près de l'horloge porte les réglages. Compiler : dotnet build -c Release (voir LISEZ-MOI à la racine).
 using System;
 using System.Collections.Generic;
@@ -496,7 +497,8 @@ sealed unsafe class Scene {
     int W, H, frame, stamp;
     double t;
     float s = 1, col = 3, fade, evap, fps = 60, wind;
-    int state = 2;                 // 0 = il neige, 1 = la neige s'évapore, 2 = tout est caché
+    int state = 2;                 // 0 = il neige, 1 = la neige s'évapore, 2 = pas de neige
+    bool shown;                    // les calques sont affichés : il neige, ou le chat est là
     bool bare;                     // pendant l'évaporation, plus rien ne se pose
     bool frontDirty;
     Flake[] flakes = new Flake[0];
@@ -528,19 +530,22 @@ sealed unsafe class Scene {
         double last = 0;
         while (!App.quit) {
             Application.DoEvents();
-            bool want = App.enabled && !App.locked;
-            if (state == 2) {
+            bool want = App.enabled && !App.locked, pet = App.cat && !App.locked;
+            if (!shown) {
                 status = "etat=2";
-                if (!want) { Thread.Sleep(100); continue; }
+                if (!want && !pet) { Thread.Sleep(100); continue; }
                 Show(); last = clock.Elapsed.TotalSeconds;
             }
+            if (state == 2 && want) { state = 0; bare = false; fade = 0; hasCursor = false; back.SetShown(true); }
             if (state == 0 && !want) { state = 1; evap = 0.6f; bare = true; }
             if (state == 1 && want) { state = 0; bare = false; }
+            SetCat(pet);
             double now = clock.Elapsed.TotalSeconds;
             float dt = (float)Math.Max(0, Math.Min(0.05, now - last));
             last = now;
             Step(dt);
-            if (state == 1 && (evap -= dt) <= 0) Hide();
+            if (state == 1 && (evap -= dt) <= 0) StopSnow();
+            if (state == 2 && cat == null && motes.Count == 0) Hide();
             if (Native.DwmFlush() != 0) Thread.Sleep(15);   // attend la prochaine image de l'écran
         }
     }
@@ -548,15 +553,15 @@ sealed unsafe class Scene {
     void Show() {
         var b = Screen.PrimaryScreen.Bounds;   // shortcut: écran principal seulement ; un jeu de calques par écran si le multi-écran devient utile
         if (b != bounds || back.px == null) Fit(b);
-        back.SetShown(true); front.SetShown(true);
-        state = 0; bare = false; fade = 0; hasCursor = false;
+        front.SetShown(true);
+        shown = true;
     }
     void Fit(Rectangle b) {
         bounds = b; W = b.Width; H = b.Height;
         using (var g = Graphics.FromHwnd(IntPtr.Zero)) s = g.DpiX / 96f;
         col = 3 * s;
         back.Fit(b); front.Fit(b);
-        flakes = new Flake[0]; ledges.Clear(); Empty();
+        flakes = new Flake[0]; ledges.Clear(); Empty(); DropCat();
         ground = new Ledge(col, 24 * s);
         ground.Resize(0, W, null);
         ground.y = H;
@@ -567,41 +572,45 @@ sealed unsafe class Scene {
     void Empty() {
         grains.Clear(); motes.Clear(); items.Clear(); trail.Clear();
         dragging = null; plough = false; App.ploughAsked = false;
-        front.SetSolid(false);
+    }
+    /// Neige évaporée. Le chat, s'il est là, garde le calque de devant.
+    void StopSnow() {
+        ledges.Clear(); Empty(); ground.Shed(null); ground.Resize(0, W, null);
+        back.Clear(0, 0, W, H); back.Present(true, new RECT()); back.SetShown(false);
+        flakes = new Flake[0];
+        state = 2; frontDirty = true;
     }
     void Hide() {
-        ledges.Clear(); Empty(); ground.Shed(null); ground.Resize(0, W, null);
-        back.Clear(0, 0, W, H); front.Clear(0, 0, W, H);
-        back.Present(true, new RECT()); front.Present(true, new RECT());
-        flakes = new Flake[0];
-        back.SetShown(false); front.SetShown(false);
-        state = 2;
+        front.SetSolid(false);
+        front.Clear(0, 0, W, H); front.Present(true, new RECT()); front.SetShown(false);
+        shown = false;
     }
 
     void Step(float dt) {
         t += dt; frame++;
         if (frame % 60 == 0 && Screen.PrimaryScreen.Bounds != bounds) Fit(Screen.PrimaryScreen.Bounds);
         Track(dt);
+        Mouse(dt);
+        StepCat(dt);
         fade = state == 1 ? Math.Max(0, evap / 0.6f) : Math.Min(1, fade + dt * 1.5f);
         wind = (18 * (float)Math.Sin(t * 0.13) + 8 * (float)Math.Sin(t * 0.37 + 1)) * s;
         if (state == 1) {
             float k = (float)Math.Exp(-9 * dt);
             foreach (var L in all) for (int i = 0; i < L.h.Count; i++) L.h[i] *= k;
             Empty(); frontDirty = true;
-        } else {
+        } else if (state == 0) {
             if (App.fillAsked) {   // tests automatiques : une bonne couche de neige partout, tout de suite
                 App.fillAsked = false; frontDirty = true;
                 foreach (var L in all) for (int i = 0; i < L.h.Count; i++) L.h[i] = Math.Max(L.h[i], Math.Min(L.maxH, 8 * s));
             }
-            Mouse(dt);
             foreach (var L in all) if (L.Relax(0.8f * col * (L.agit > 4 ? 0.35f : 1))) frontDirty = true;   // secoué, un tas s'étale
             StepItems(dt);
             StepPlough(dt);
         }
-        StepFlakes(dt);
+        if (state != 2) StepFlakes(dt);
         StepGrains(dt);
         StepMotes(dt);
-        back.Present(true, new RECT());   // shortcut: tout l'écran renvoyé à chaque image ; par zones si les écrans 4K peinent
+        if (state != 2) back.Present(true, new RECT());   // shortcut: tout l'écran renvoyé à chaque image ; par zones si les écrans 4K peinent
         if (frontDirty) { DrawFront(); frontDirty = false; }
         fps += (1 / Math.Max(dt, 0.001f) - fps) * 0.05f;
         {
@@ -610,23 +619,25 @@ sealed unsafe class Scene {
             foreach (var it in items) if (it.man) men++;
             status = string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "etat={0} flocons={1} rebords={2} neige_sol={3:0} neige_fenetres={4:0} fond_ok={5} ecran={6}x{7} echelle={8:0.00} images_par_s={9:0}"
-                + " sol={10:0} boules={11} bonhommes={12} en_vol={13} chasse={14} creuse={15:0} clics={16}",
+                + " sol={10:0} boules={11} bonhommes={12} en_vol={13} chasse={14} creuse={15:0} clics={16}"
+                + " chat={17} chat_x={18:0} chat_y={19:0} chat_sur={20}",
                 state, flakes.Length, ledges.Count, ground.Total(), win, Desk.backOk ? 1 : 0, W, H, s, fps,
-                ground.y, items.Count - men, men, grains.Count, plough ? 1 : 0, carved, front.Solid ? 1 : 0);
+                ground.y, items.Count - men, men, grains.Count, plough ? 1 : 0, carved, front.Solid ? 1 : 0,
+                cat != null ? 1 : 0, cat != null ? cat.pos.x * s : 0, cat != null ? H - cat.pos.y * s : 0, cat != null ? cat.Support : "-");
         }
     }
 
     // Suit les fenêtres : où sont leurs bords du haut, quelles parties en sont visibles, lesquelles ont disparu.
     void Track(float dt) {
         var wins = Desk.Scan(back.Handle, front.Handle, s);
-        if (!Desk.backOk && frame % 20 == 0)   // le fond doit rester juste au-dessus du bureau, sous toutes les fenêtres
+        if (state != 2 && !Desk.backOk && frame % 20 == 0)   // le fond doit rester juste au-dessus du bureau, sous toutes les fenêtres
             Native.SetWindowPos(back.Handle, Desk.lowest, 0, 0, 0, 0, 0x13);
         int gy = H;
         foreach (var w in wins)   // barre des tâches en bas et sortie (masquée automatiquement, elle ne dépasse que de 2 px)
             if (w.tray && w.r.Width >= W * 0.9f && w.r.Top > H / 2 && w.r.Top < H - 4) gy = w.r.Top;
         if (ground.y != gy) { ground.y = gy; frontDirty = true; }
         stamp++;
-        all.Clear();
+        all.Clear(); walks.Clear();
         float inset = 3 * s;   // coins arrondis des fenêtres
         for (int i = 0; i < wins.Count; i++) {
             var w = wins[i];
@@ -654,6 +665,7 @@ sealed unsafe class Scene {
             var vis = Segs.Subtract(Math.Max(0, L.left), Math.Min(W, L.right), holes);
             if (!Segs.Same(vis, L.visible)) { L.visible = vis; frontDirty = true; }
             all.Add(L);
+            AddWalk(w.h, L, w.r, wins, i);
         }
         gone.Clear();
         foreach (var kv in ledges) if (kv.Value.stamp != stamp) gone.Add(kv.Key);
@@ -668,6 +680,8 @@ sealed unsafe class Scene {
         var gv = Segs.Subtract(0, W, cover);
         if (!Segs.Same(gv, ground.visible)) { ground.visible = gv; frontDirty = true; }
         all.Add(ground);
+        // le sol du chat passe devant les fenêtres qui descendent jusqu'en bas : sinon il tomberait sous l'écran
+        walks.Add(new Walk { k = IntPtr.Zero, x0 = 0, x1 = CatW, y = (H - gy) / s, snow = ground, visible = new List<Seg> { new Seg(0, CatW) } });
     }
 
     /// Fenêtre secouée : l'agitation mesure un va-et-vient (deux à-coups de sens opposés, pas un simple départ ou arrêt),
@@ -956,6 +970,8 @@ sealed unsafe class Scene {
 
     /// Clic dans le calque du premier plan : on attrape l'objet visé, ou une petite boule naît dans la neige.
     void Press(int x, int y) {
+        var paw = ToCat(x, y);
+        if (cat != null && cat.Hit(paw)) { catHeld = true; upSeen = false; cat.Grab(paw); return; }
         if (state != 0) return;
         Item found = null;
         for (int i = items.Count - 1; i >= 0 && found == null; i--) if (items[i].Hit(x, y, 3 * s)) found = items[i];
@@ -988,12 +1004,14 @@ sealed unsafe class Scene {
             lastDragX = it.x;
             frontDirty = true;
         }
+        mouse = ToCat(mx, my);
+        if (catHeld) { if (upSeen || !pressed) { catHeld = false; cat.Drop(); } else cat.Drag(mouse); }
         upSeen = false;
-        Sweep(mx, my, dt);
+        if (state == 0) Sweep(mx, my, dt);
         // Le calque ne capte les clics que sur un objet ou dans de la neige, là où une boule peut naître.
         // On ne change rien pendant un glisser-déposer d'une autre app.
-        if (dragging == null && pressed) return;
-        bool want = dragging != null || SnowAt(mx, my, 3 * s) != null;
+        if (dragging == null && !catHeld && pressed) return;
+        bool want = dragging != null || (cat != null && cat.Hit(mouse)) || (state == 0 && SnowAt(mx, my, 3 * s) != null);
         for (int i = 0; i < items.Count && !want; i++) want = items[i].Hit(mx, my, 3 * s);
         if (front.SetSolid(want) || (want && ((int)mx != veilX || (int)my != veilY))) frontDirty = true;
         veilX = (int)mx; veilY = (int)my;
@@ -1027,7 +1045,7 @@ sealed unsafe class Scene {
         float cx = mx + 4 * s, cy = my + 8 * s, px = curX, py = curY;   // milieu de la flèche plutôt que sa pointe
         bool had = hasCursor;
         curX = cx; curY = cy; hasCursor = true;
-        if (!had || dt <= 0.001f || dragging != null) return;
+        if (!had || dt <= 0.001f || dragging != null || catHeld) return;
         float dx = cx - px, dy = cy - py, dist = Hyp(dx, dy);
         if (dist <= 0.3f || dist >= 400 * s) return;
         float vx = dx / dt, vy = dy / dt, speed = Hyp(vx, vy), r = 10 * s;
@@ -1100,11 +1118,136 @@ sealed unsafe class Scene {
         if (ploughX < -140 * s) plough = false;
     }
 
+    // MARK: Chat (en points, y vers le haut : voir Chat.cs)
+
+    Cat cat;
+    bool catHeld;
+    Pt mouse;
+    readonly List<Walk> walks = new List<Walk>();
+    public float CatW { get { return W / s; } }
+    public float CatH { get { return H / s; } }
+    Pt ToCat(float x, float y) { return new Pt(x / s, (H - y) / s); }
+
+    void SetCat(bool want) {
+        if (want && cat == null) { cat = new Cat(this); cat.Appear(); }
+        else if (want) cat.Return();
+        else if (cat != null) { catHeld = false; cat.Vanish(); if (cat.Gone) DropCat(); }
+    }
+    void DropCat() {
+        catHeld = false; frontDirty = true;
+        if (cat != null) { cat.Dispose(); cat = null; }
+    }
+    void StepCat(float dt) {
+        if (cat == null || dt <= 0.001f) return;
+        var ask = App.poseAsked;   // tests automatiques : « pose x y », en pixels
+        if (ask != null) {
+            App.poseAsked = null;
+            var v = ask.Split(' ');
+            cat.Start(ToCat(int.Parse(v[1]), int.Parse(v[2])));
+        }
+        cat.Step(dt, mouse);
+        frontDirty = true;
+    }
+
+    /// Le dessus de la fenêtre n° i, pour le chat. Il se tient devant tout : seule une fenêtre posée sur le rebord même le gêne.
+    void AddWalk(IntPtr h, Ledge snow, Rectangle r, List<Win> wins, int i) {
+        var holes = new List<Seg>();
+        for (int j = 0; j < i; j++) { var o = wins[j].r; if (o.Top <= r.Top && o.Bottom > r.Top) holes.Add(new Seg(o.Left / s, o.Right / s)); }
+        var free = Segs.Subtract(Math.Max(0, r.Left / s), Math.Min(CatW, r.Right / s), holes);
+        // même entièrement recouverte, elle compte : le chat qui s'y trouve sait alors qu'il doit sauter sur l'autre
+        walks.Add(new Walk { k = h, x0 = r.Left / s, x1 = r.Right / s, y = (H - r.Top) / s, snow = snow, visible = free });
+    }
+
+    public Walk CatWalk(IntPtr k) { foreach (var w in walks) if (w.k == k) return w; return null; }
+    /// Épaisseur de neige sous ses pattes.
+    public float CatSnow(Walk w, float x) { return w.snow == null ? 0 : w.snow.Height(x * s) / s; }
+    /// Le dessus le plus proche à cette hauteur ou au-dessus : la fenêtre qui vient de s'ouvrir par-dessus le chat.
+    public Walk CatCover(float x, float y) {
+        Walk best = null;
+        foreach (var w in walks) if (w.Covers(x, 6) && w.y > y - 4 && (best == null || w.y < best.y)) best = w;
+        return best;
+    }
+    /// Fenêtre secouée sous le chat : la vitesse de la secousse.
+    public bool CatShaken(Walk w, out Pt v) {
+        v = new Pt();
+        if (w.snow == null || w.snow.agit <= 4) return false;
+        v = new Pt(w.snow.vx / s, -w.snow.vy / s);
+        return true;
+    }
+    /// Le plus haut rebord traversé en tombant de « from » à « to ».
+    public Walk CatLanding(float x, float from, float to) {
+        Walk best = null;
+        foreach (var w in walks) if (w.Covers(x, 6) && from >= w.y - 1 && to <= w.y && (best == null || w.y > best.y)) best = w;
+        return best;
+    }
+    /// Le rebord le plus haut sous la hauteur « below », sans descendre sous « min ».
+    public Walk CatPerch(float x, float below, float min) {
+        Walk best = null;
+        foreach (var w in walks) if (w.Covers(x, 10) && w.y <= below && w.y >= min && (best == null || w.y > best.y)) best = w;
+        return best;
+    }
+    /// Où atterrir en sautant au-delà du bord « edge », vers « dir », depuis la hauteur y.
+    public Pt? CatHop(float edge, float dir, float y) {
+        for (int step = 20; step <= 220; step += 12) {
+            float x = edge + dir * step;
+            if (x <= 20 || x >= CatW - 20) return null;
+            var spot = CatPerch(x, y + 130, y - 700);
+            if (spot != null) return new Pt(x + dir * 10, spot.y);
+        }
+        return null;
+    }
+    /// Un autre rebord pas trop loin, où aller faire un tour.
+    public Pt? CatExplore(Pt p, IntPtr not, Random dice) {
+        var spots = new List<Pt>();
+        foreach (var w in walks) if (w.k != not && Math.Abs(w.y - p.y) < 260) foreach (var g in w.visible) {
+            if (g.b - g.a <= 60) continue;
+            float x = Math.Min(Math.Max(p.x, g.a + 30), g.b - 30);
+            if (Math.Abs(x - p.x) < 420) spots.Add(new Pt(x, w.y));
+        }
+        return spots.Count == 0 ? (Pt?)null : spots[dice.Next(spots.Count)];
+    }
+    /// Empreinte de patte dans la neige.
+    public void CatPrint(Walk w, float x) {
+        if (w.snow == null || w.snow.h.Count == 0) return;
+        int i = w.snow.Index(x * s);
+        if (w.snow.h[i] > 1.2f * s) w.snow.h[i] -= Math.Min(1.6f * s, w.snow.h[i] * 0.35f);
+    }
+    public void CatPuff(Pt p, float size) { Puff(p.x * s, H - p.y * s, size * s, 0.6f, 0); }
+    public bool CatPlough(out float x) { x = ploughX / s; return plough; }
+    /// Une boule de neige posée juste devant le chat : il la pousse.
+    public void CatBat(Pt p, float vx) {
+        foreach (var it in items) {
+            if (it.man || it == dragging || it.rest != 1) continue;
+            var b = ToCat(it.x, it.y + it.HalfH);
+            if (Math.Abs(b.x - p.x) < it.r / s + 6 && Math.Abs(b.y - p.y) < 14) { it.vx = vx * s; return; }
+        }
+    }
+    /// Abscisse de la boule posée la plus proche, au niveau du chat.
+    public bool CatBall(Pt p, out float x) {
+        float best = 300; x = 0;
+        foreach (var it in items) {
+            if (it.man || it == dragging || it.rest != 1) continue;
+            var b = ToCat(it.x, it.y + it.HalfH);
+            if (Math.Abs(b.y - p.y) < 20 && Math.Abs(b.x - p.x) < best) { best = Math.Abs(b.x - p.x); x = b.x; }
+        }
+        return best < 300;
+    }
+
+    /// Tests internes : un bureau imaginaire de 1000 × 800, avec ces fenêtres (de la plus en avant à la plus en arrière).
+    public void Pretend(params Rectangle[] wins) {
+        W = 1000; H = 800;
+        var list = new List<Win>();
+        foreach (var r in wins) list.Add(new Win { r = r });
+        walks.Clear();
+        for (int i = 0; i < wins.Length; i++) AddWalk((IntPtr)(wins[i].Height), null, wins[i], list, i);   // la hauteur sert de nom
+        walks.Add(new Walk { x0 = 0, x1 = 1000, y = 0, visible = new List<Seg> { new Seg(0, 1000) } });
+    }
+
     // MARK: Dessin du premier plan
 
     void DrawFront() {
         var before = front.ClearTouched();
-        foreach (var L in all) {
+        if (state != 2) foreach (var L in all) {
             foreach (var seg in L.visible) {
                 int x0 = Math.Max(0, (int)Math.Ceiling(seg.a)), x1 = Math.Min(W, (int)seg.b);
                 int yb = Math.Min(H, (int)L.y);
@@ -1140,6 +1283,11 @@ sealed unsafe class Scene {
             if (it.man) front.Sprite(it.px, it.pw, it.ph, (int)(it.x - it.pw / 2f), (int)(it.y + it.HalfH) - it.ph);
             else front.Ball(it.x, it.y, it.r, s);
             front.Touch((int)(it.x - it.HalfW - 3), (int)(it.y - it.HalfH - 3), (int)(it.x + it.HalfW + 4), (int)(it.y + it.HalfH + 4));
+        }
+        if (cat != null) {
+            cat.Render(s, H);
+            front.Sprite(cat.px, cat.pw, cat.ph, cat.left, cat.top);
+            front.Touch(cat.left, cat.top, cat.left + cat.pw, cat.top + cat.ph);
         }
         if (front.Solid) front.Veil(veilX, veilY, (int)(6 * s));
         front.Present(false, before);
@@ -1278,12 +1426,14 @@ static class App {
     public static volatile bool enabled = true, locked, quit;
     public static volatile bool ploughAsked;   // le menu demande le chasse-neige ; la scène le fait partir
     public static volatile bool fillAsked;     // tests automatiques seulement
+    public static volatile bool cat;           // « Mon chat », indépendant de la neige
+    public static volatile string poseAsked;   // tests automatiques seulement
     public static volatile float cadence = 0.6f;
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     static RegistryKey prefs;
     static NotifyIcon tray;
     static Scene scene;
-    static ToolStripMenuItem startItem, onItem;
+    static ToolStripMenuItem startItem, onItem, catItem;
     static Form welcome;
 
     [STAThread]
@@ -1299,6 +1449,7 @@ static class App {
             int access = Licence.Check(prefs);
             if (access == Licence.Quit) return 0;
             enabled = access == Licence.Trial || (int)prefs.GetValue("mode", 1) != 0;
+            cat = (int)prefs.GetValue("chat", 0) != 0;
             cadence = Math.Max(0, Math.Min(100, (int)prefs.GetValue("cadence", 60))) / 100f;
             SystemEvents.SessionSwitch += (o, e) => {   // écran verrouillé : la neige s'évapore, et repart de zéro au retour
                 if (e.Reason == SessionSwitchReason.SessionLock) locked = true;
@@ -1315,8 +1466,12 @@ static class App {
                 end.Tick += (o, e) => {
                     end.Stop();
                     onItem.Checked = false;
+                    cat = false;   // le chat aussi fait partie de l'essai ; son réglage est gardé
+                    tray.Visible = false;   // sinon le menu permettrait de les rallumer sans clé
                     if (Licence.Check(prefs, true) != Licence.Licensed) { Application.Exit(); return; }
                     onItem.Checked = true;
+                    cat = catItem.Checked;
+                    tray.Visible = true;
                     if ((int)prefs.GetValue("accueilli", 0) == 0) { prefs.SetValue("accueilli", 1); Welcome(true); }
                 };
                 end.Start();
@@ -1349,7 +1504,10 @@ static class App {
                 else run.DeleteValue("Flocon", false);
             }
         };
+        var pet = catItem = new ToolStripMenuItem("Mon chat") { Checked = cat, CheckOnClick = true };
+        pet.CheckedChanged += (o, e) => { cat = pet.Checked; prefs.SetValue("chat", cat ? 1 : 0); };
         menu.Items.Add(on);
+        menu.Items.Add(pet);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripLabel("Cadence de la neige"));
         menu.Items.Add(new ToolStripControlHost(bar));
@@ -1462,6 +1620,9 @@ static class App {
             if (what == "etat") File.WriteAllText(state, scene.status);
             if (what == "chasse") ploughAsked = true;
             if (what == "neige") fillAsked = true;
+            if (what == "chat") cat = true;
+            if (what == "sans-chat") cat = false;
+            if (what.StartsWith("pose ")) poseAsked = what;
             if (what == "quitter") Application.Exit();
         };
         timer.Start();
@@ -1528,6 +1689,37 @@ static class App {
             check(Licence.Limit("{\"purchase\":{\"variants\":\"(1 ordinateur)\"}}") == 1 && Licence.Limit("{}") == 1);
             check(Licence.Seal("A", "m1") == Licence.Seal("A", "m1") && Licence.Seal("A", "m1") != Licence.Seal("A", "m2"));
             check(Licence.Machine() != "inconnu");
+            // chat : un saut arrive exactement là où il vise
+            var v = Cat.Leap(new Pt(100, 50), new Pt(300, 200), 40, Cat.Gravity);
+            float air = 200 / v.x;
+            check(Math.Abs(50 + v.y * air - Cat.Gravity * air * air / 2 - 200) < 0.5f);
+            // fenêtres ouvertes et fermées sous lui (le nom d'une fenêtre est sa hauteur)
+            var desk = new Scene();
+            Rectangle under = new Rectangle(300, 400, 400, 200), over = new Rectangle(250, 300, 500, 300), same = new Rectangle(300, 400, 400, 250);
+            Cat kit = null;
+            Func<int, List<Pt>> run = n => { var path = new List<Pt>(); for (int i = 0; i < n; i++) { kit.Step(1 / 60f, new Pt()); path.Add(kit.pos); } return path; };
+            Action land = () => { desk.Pretend(under); kit = new Cat(desk); kit.Start(new Pt(500, 420)); run(60); };
+            land();
+            check(kit.pos.y == 400 && kit.SupportKey == (IntPtr)200);                       // posé sur la fenêtre
+            desk.Pretend(under, over);
+            check(run(60).TrueForAll(p => p.x == 500 && p.y == 400));                        // ouverte derrière lui : il ne bouge pas
+            desk.Pretend();
+            float high = 400;
+            check(run(90).TrueForAll(p => { bool ok = p.x == 500 && p.y <= high; high = p.y; return ok; }) && kit.pos.y == 0);   // fermée : il tombe tout droit
+            land();
+            desk.Pretend(over, under);
+            check(run(10).TrueForAll(p => p.y == 400));                                      // ouverte par-dessus lui : il attend…
+            run(90);
+            check(kit.pos.y == 500 && kit.SupportKey == (IntPtr)300);                        // … puis saute dessus
+            land();
+            desk.Pretend(same, under);
+            check(run(60).TrueForAll(p => p.y == 400) && kit.SupportKey == (IntPtr)250);      // ouverte au même endroit : il passe dessus sans bouger
+            land();
+            desk.Pretend(new Rectangle(200, 400, 600, 200));
+            check(run(60).TrueForAll(p => p.x == 500 && p.y == 400));                        // élargie : il reste en place
+            kit.Render(1.5f, 1200);                                                          // et il se dessine
+            check(Array.Exists(kit.px, c => c >> 24 == 255));
+            kit.Dispose();
         } catch (Exception e) {
             File.WriteAllText(Path.Combine(Path.GetTempPath(), "flocon-selftest.txt"), e.Message);
             return 1;
