@@ -321,7 +321,19 @@ final class Cat {
             fall(CGVector(dx: v.dx * 0.6, dy: max(v.dy, 0) * 0.6 + 420))
             return false
         }
-        guard let f = scene.catFloor(o.k, s.x0 + o.dx) else { fall(CGVector(dx: vx, dy: 0)); return false }
+        guard let f = scene.catFloor(o.k, s.x0 + o.dx) else {
+            // une fenêtre s'est ouverte par-dessus lui : il saute sur elle plutôt que de tomber à travers
+            if let up = scene.catCover(pos.x, above: pos.y - sink), up.y - pos.y < 520 {
+                on = nil
+                vel = leap(from: CGPoint(x: pos.x, y: pos.y - sink), to: CGPoint(x: pos.x, y: up.y), lift: 20, g: catGravity)
+                sink = 0
+                stretch = 1
+                set(.air)
+            } else {
+                fall(CGVector(dx: vx, dy: 0))
+            }
+            return false
+        }
         sink += (min(f.snow, 14) * 0.6 - sink) * min(1, dt * 6)
         pos = CGPoint(x: f.p.x, y: f.p.y + sink)
         return true

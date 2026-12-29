@@ -1628,15 +1628,33 @@ final class SnowScene: SKScene {
         }
     }
 
-    var catSurfaces: [Int: Surface] { surfaces }
+    /// Les rebords où le chat peut marcher. Le sol lui reste ouvert devant les fenêtres qui descendent jusqu'en bas
+    /// de l'écran (la neige, elle, passe derrière) : sinon il tombait sous l'écran et s'y perdait.
+    var catSurfaces: [Int: Surface] {
+        var all = surfaces
+        if var g = all[groundKey] {
+            g.visible = subtract(0, W, all[dockKey]?.visible ?? [])
+            all[groundKey] = g
+        }
+        return all
+    }
     var catPlough: CGFloat? { plough?.position.x }
 
     /// Où poser les pattes sur le rebord `k` à l'abscisse `x` (là où il est affiché), et l'épaisseur de neige.
     func catFloor(_ k: Int, _ x: CGFloat) -> (p: CGPoint, snow: CGFloat)? {
-        guard let s = surfaces[k], s.covers(x - 6), s.covers(x + 6) else { return nil }
+        guard let s = catSurfaces[k], s.covers(x - 6), s.covers(x + 6) else { return nil }
         guard let l = ledges[k], !l.h.isEmpty, l.bed.count == l.h.count else { return (CGPoint(x: x, y: s.y), 0) }
         let c = column(s, x, l.h.count)
         return (CGPoint(x: x + l.offset.dx, y: s.y + l.lift + l.offset.dy), max(0, l.bed[c] + l.h[c]))
+    }
+
+    /// Le dessus le plus proche au-dessus du point : la fenêtre qui vient de s'ouvrir par-dessus le chat.
+    func catCover(_ x: CGFloat, above y: CGFloat) -> (k: Int, y: CGFloat)? {
+        var best: (k: Int, y: CGFloat)?
+        for (k, s) in catSurfaces where s.covers(x - 6) && s.covers(x + 6) && s.y > y + 4 && s.y < (best?.y ?? .greatestFiniteMagnitude) {
+            best = (k, s.y)
+        }
+        return best
     }
 
     /// Fenêtre secouée sous le chat : la vitesse de la secousse.
@@ -1648,7 +1666,7 @@ final class SnowScene: SKScene {
     /// Le plus haut rebord traversé en tombant de `from` à `to`.
     func catLanding(_ x: CGFloat, from: CGFloat, to: CGFloat) -> (k: Int, y: CGFloat)? {
         var best: (k: Int, y: CGFloat)?
-        for (k, s) in surfaces where s.covers(x - 6) && s.covers(x + 6) && from >= s.y - 1 && to <= s.y && s.y > (best?.y ?? -.greatestFiniteMagnitude) {
+        for (k, s) in catSurfaces where s.covers(x - 6) && s.covers(x + 6) && from >= s.y - 1 && to <= s.y && s.y > (best?.y ?? -.greatestFiniteMagnitude) {
             best = (k, s.y)
         }
         return best
@@ -1656,13 +1674,13 @@ final class SnowScene: SKScene {
 
     /// Filet de sécurité sous l'écran : le plus bas rebord à cette abscisse (le sol, ou le Dock au-dessus de son trou).
     func catLowest(_ x: CGFloat) -> (k: Int, y: CGFloat)? {
-        surfaces.filter { $0.value.covers(x - 6) && $0.value.covers(x + 6) }.min { $0.value.y < $1.value.y }.map { ($0.key, $0.value.y) }
+        catSurfaces.filter { $0.value.covers(x - 6) && $0.value.covers(x + 6) }.min { $0.value.y < $1.value.y }.map { ($0.key, $0.value.y) }
     }
 
     /// Le rebord le plus haut sous le point (`x`, `below`), sans descendre sous `minY`.
     func catPerch(_ x: CGFloat, below: CGFloat, minY: CGFloat) -> (k: Int, y: CGFloat)? {
         var best: (k: Int, y: CGFloat)?
-        for (k, s) in surfaces where s.covers(x - 10) && s.covers(x + 10) && s.y <= below && s.y >= minY && s.y > (best?.y ?? -.greatestFiniteMagnitude) {
+        for (k, s) in catSurfaces where s.covers(x - 10) && s.covers(x + 10) && s.y <= below && s.y >= minY && s.y > (best?.y ?? -.greatestFiniteMagnitude) {
             best = (k, s.y)
         }
         return best
@@ -1681,7 +1699,7 @@ final class SnowScene: SKScene {
     /// Un autre rebord pas trop loin, où aller faire un tour.
     func catExplore(from p: CGPoint, not k: Int) -> CGPoint? {
         var spots: [CGPoint] = []
-        for (key, s) in surfaces where key != k && abs(s.y - p.y) < 260 {
+        for (key, s) in catSurfaces where key != k && abs(s.y - p.y) < 260 {
             for (a, b) in s.visible where b - a > 60 {
                 let x = min(max(p.x, a + 30), b - 30)
                 if abs(x - p.x) < 420 { spots.append(CGPoint(x: x, y: s.y)) }
