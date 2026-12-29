@@ -15,7 +15,6 @@ func leap(from a: CGPoint, to b: CGPoint, lift: CGFloat, g: CGFloat) -> CGVector
 }
 
 let catGravity: CGFloat = 1900
-let catThrowGravity: CGFloat = 650   // lancé à la main, il vole plus longtemps
 let catSize: CGFloat = 1.35   // échelle du dessin
 
 private enum Art {
@@ -267,10 +266,11 @@ final class Cat {
         }
         let first = trail.first ?? (t, hand)
         let span = max(t - first.t, 0.04)
-        var v = CGVector(dx: (hand.x - first.p.x) / span, dy: (hand.y - first.p.y) / span)
+        // lancé, il ne garde qu'une partie de l'élan de la main : il part beaucoup moins loin qu'une boule
+        var v = CGVector(dx: (hand.x - first.p.x) / span * 0.4, dy: (hand.y - first.p.y) / span * 0.4)
         let sp = hypot(v.dx, v.dy)
-        if sp > 2400 { v = CGVector(dx: v.dx * 2400 / sp, dy: v.dy * 2400 / sp) }
-        thrown = true   // lâché ou lancé : vol plus léger
+        if sp > 900 { v = CGVector(dx: v.dx * 900 / sp, dy: v.dy * 900 / sp) }
+        thrown = true
         vel = v
         set(.air)
     }
@@ -338,7 +338,7 @@ final class Cat {
 
     private func stepAir(_ dt: CGFloat) {
         let W = scene.size.width
-        vel.dy -= (thrown ? catThrowGravity : catGravity) * dt
+        vel.dy -= catGravity * dt
         var n = CGPoint(x: pos.x + vel.dx * dt, y: pos.y + vel.dy * dt)
         if n.x < 16 { n.x = 16; vel.dx = abs(vel.dx) * 0.4 } else if n.x > W - 16 { n.x = W - 16; vel.dx = -abs(vel.dx) * 0.4 }
         if abs(vel.dx) > 30 { dir = vel.dx > 0 ? 1 : -1 }
@@ -362,7 +362,7 @@ final class Cat {
         set(.stand)
         scene.catPrint(k, x - 8 * catSize)
         scene.catPrint(k, x + 8 * catSize)
-        if !greeted { greeted = true; say("Miaou !") } else if thrown && (impact > 900 || abs(vel.dx) > 700) { say("Mraou !") }
+        if !greeted { greeted = true; say("Miaou !") } else if thrown && (impact > 900 || abs(vel.dx) > 500) { say("Mraou !") }
         thrown = false
     }
 
