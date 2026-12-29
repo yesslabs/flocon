@@ -420,12 +420,13 @@ final class Follower {
 /// Calque secondaire : son `update` fait avancer ce qu'il affiche, au rythme de sa propre vue.
 final class LayerScene: SKScene {
     var step: ((TimeInterval) -> Void)?
-    override func update(_ currentTime: TimeInterval) { step?(currentTime) }
+    private(set) var tick = 0
+    override func update(_ currentTime: TimeInterval) { tick += 1; step?(currentTime) }
 }
 
 final class SnowScene: SKScene {
     let back = LayerScene()           // flocons, affichés derrière toutes les fenêtres
-    let dockLayer = SKScene()         // neige du Dock, affichée juste sous lui : ses icônes passent devant
+    let dockLayer = LayerScene()         // neige du Dock, affichée juste sous lui : ses icônes passent devant
     var menuBarH: CGFloat = 0
     var dockTop: CGFloat = 0          // hauteur réservée au Dock en bas de l'écran (0 = Dock masqué ou sur le côté)
     var spaceChanged = false          // levé par l'app quand on change de bureau
@@ -459,7 +460,7 @@ final class SnowScene: SKScene {
     var dockRect: CGRect?
     private var clock: TimeInterval = 0
     private var lastSpaceChange: TimeInterval = -10
-    private var tick = 0
+    private(set) var tick = 0
     private let seed = CGFloat.random(in: 0...1000)
     private let windowRadius: CGFloat = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ? 16 : 18
     private var W: CGFloat { size.width }
@@ -2002,6 +2003,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         views[0].presentScene(scene.back)
         views[1].presentScene(scene.dockLayer)
         views[2].presentScene(scene)
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.reviveFrozenLayers() }
 
         settings.intensity = UserDefaults.standard.object(forKey: "cadence") as? Double ?? 0.6
         settings.cat = UserDefaults.standard.bool(forKey: "chat")
@@ -2254,10 +2256,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    private var ticks = [0, 0, 0], frozen = [0, 0, 0]   // images calculées par calque, et secondes sans aucune image
+
+    /// Il arrive que SpriteKit ne relance pas un calque après une pause (vu à la fin de l'essai : flocons figés, chat
+    /// vivant), tout en le disant en marche. Deux secondes sans image : on lui donne une vue neuve.
+    private func reviveFrozenLayers() {
+        let now = [scene.back.tick, scene.dockLayer.tick, scene.tick]
+        for i in views.indices {
+            let running = panels[i].isVisible && !(i == 2 ? frontPaused : allPaused)
+            frozen[i] = running && now[i] == ticks[i] ? frozen[i] + 1 : 0
+            ticks[i] = now[i]
+            guard frozen[i] >= 2 else { continue }
+            frozen[i] = 0
+            let content: SKScene = [scene.back, scene.dockLayer, scene][i]
+            views[i].presentScene(nil)
+            views[i] = i == 2 ? OverlayView() : SKView()
+            views[i].allowsTransparency = true
+            views[i].ignoresSiblingOrder = true
+            panels[i].alphaValue = 0   // une vue neuve est blanche jusqu'à sa première image
+            panels[i].contentView = views[i]
+            views[i].presentScene(content)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in
+                NSAnimationContext.runAnimationGroup { $0.duration = 0.5; panels[i].animator().alphaValue = 1 }
+            }
+        }
+    }
+
+    private var allPaused: Bool { mode == 0 || asleep || inactive || locked }
+    private var frontPaused: Bool { mode == 0 && settings.cat ? asleep || inactive || locked : allPaused }   // le calque du chat tourne même neige désactivée
+
     private func applyPause() {
-        let off = asleep || inactive || locked
-        let paused = mode == 0 || off
-        let front = mode == 0 && settings.cat ? off : paused   // le calque du chat tourne même neige désactivée
+        let paused = allPaused, front = frontPaused
         if front {
             scene.releaseDrag()
             panels[2].ignoresMouseEvents = true
