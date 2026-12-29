@@ -115,9 +115,19 @@
 
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 52px; }
   .card { position: relative; padding: 26px 24px 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
-  .tile { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 18px; border-radius: 13px; background: var(--tile); }
-  .tile svg { width: 26px; height: 26px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tile { width: 72px; height: 72px; margin-bottom: 18px; border-radius: 18px; overflow: hidden; background: linear-gradient(#1b2768, #3560c4 85%, #5b8de6); box-shadow: 0 6px 16px rgba(20, 40, 110, .22); }
+  .tile svg { display: block; width: 100%; height: 100%; }
   .card p { margin-top: 6px; color: var(--soft); font-size: .97rem; }
+
+  .pet { display: grid; grid-template-columns: 1fr 1.25fr; margin-top: 20px; overflow: hidden; padding: 0; }
+  .pet .sky { display: grid; place-items: end center; min-height: 220px; border-radius: 17px 0 0 17px; background: linear-gradient(to top, #f4f7ff 32px, transparent 32px), linear-gradient(#141d52, #2a4aa3 80%, #4a78d6); }
+  .pet .sky svg { display: block; width: min(56%, 210px); margin-bottom: 23px; overflow: visible; }
+  .pet .say { align-self: center; padding: 34px 36px; }
+  .pet .breath { transform-origin: 0 0; animation: breath 2s ease-in-out infinite alternate; }
+  .pet .zz { animation: zz 3.6s ease-out infinite; opacity: 0; }
+  .pet .zz + .zz { animation-delay: .9s; }
+  @keyframes breath { to { transform: scaleY(1.05); } }
+  @keyframes zz { 0% { opacity: 0; transform: translateY(5px); } 25% { opacity: 1; } 80%, 100% { opacity: 0; transform: translateY(-8px); } }
 
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 52px; }
   .pair ul { margin-top: 12px; padding: 0; list-style: none; color: var(--soft); }
@@ -139,12 +149,12 @@
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) {
     main { padding: 0 16px; } section { padding-top: 76px; } .hero { padding-top: 48px; }
-    .grid, .pair { grid-template-columns: 1fr; } .scene { margin-top: 44px; border-radius: 16px; }
+    .grid, .pair, .pet { grid-template-columns: 1fr; } .pet .sky { min-height: 180px; border-radius: 17px 17px 0 0; } .pet .say { padding: 26px 24px 28px; } .scene { margin-top: 44px; border-radius: 16px; }
     .win .bar { height: 18px; } .win .body { padding: 9px; gap: 8px; height: calc(100% - 18px); }
     .terms span { display: block; } .terms span + span::before { content: none; }
     .finale { margin-top: 76px; padding: 56px 18px 60px; border-radius: 20px; }
   }
-  @media (prefers-reduced-motion: reduce) { .buy { transition: none; } .buy:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .buy { transition: none; } .buy:hover { transform: none; } .pet .breath { animation: none; } .pet .zz { animation: none; opacity: 1; } }
 </style>
 <!-- Meta Pixel Code -->
 <script>
@@ -213,41 +223,61 @@ src="https://www.facebook.com/tr?id=1471003668488031&ev=PageView&noscript=1"
     <p class="sub" data-en="It doesn&#39;t just fall. Everything you do on your desktop stirs it up.">Elle ne se contente pas de tomber. Tout ce que vous faites sur votre bureau la dérange.</p>
     <div class="grid">
       <div class="card" data-cap="10">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M12 6.5 9.8 4.6M12 6.5l2.2-1.9M12 17.5l-2.2 1.9M12 17.5l2.2 1.9"/></svg></div>
+        <div class="tile"><svg viewBox="0 0 72 72" aria-hidden="true"><g fill="#fff"><circle cx="10" cy="12" r="2.4" opacity="1"/><circle cx="24" cy="8" r="1.6" opacity="0.8"/><circle cx="40" cy="14" r="2.8" opacity="1"/><circle cx="58" cy="9" r="2" opacity="0.9"/><circle cx="66" cy="24" r="1.6" opacity="0.7"/><circle cx="7" cy="30" r="1.6" opacity="0.8"/><circle cx="12" cy="48" r="2.4" opacity="1"/><circle cx="64" cy="44" r="2.6" opacity="1"/><circle cx="8" cy="63" r="1.8" opacity="0.8"/><circle cx="60" cy="64" r="1.8" opacity="0.9"/><circle cx="36" cy="66" r="1.6" opacity="0.7"/></g><rect x="17" y="21" width="40" height="33" rx="4" fill="#f6f8fc"/><path d="M17 30V25a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v5z" fill="#d3dcee"/><circle cx="22" cy="25.6" r="1.500" fill="#f26a5e"/><circle cx="26.5" cy="25.6" r="1.500" fill="#f5bd4f"/><circle cx="31" cy="25.6" r="1.500" fill="#5fc355"/><rect x="22" y="35" width="19" height="3" rx="1.500" fill="#b9c4dc"/><rect x="22" y="41" width="29" height="3" rx="1.500" fill="#d5dcea"/><rect x="22" y="47" width="23" height="3" rx="1.500" fill="#d5dcea"/></svg></div>
         <h3 data-en="Behind your windows">Derrière vos fenêtres</h3>
         <p data-en="Snowflakes fall on your wallpaper, carried by the wind, never in front of your work.">Les flocons tombent sur le fond d'écran, portés par le vent, sans jamais passer devant votre travail.</p>
       </div>
       <div class="card" data-cap="10">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M3.5 9c.6-2.6 2.6-3.2 4-1.6C8.6 4.6 12 4.6 13 7.4c1.3-1.8 4.6-1.6 7.5 1.6"/></svg></div>
+        <div class="tile"><svg viewBox="0 0 72 72" aria-hidden="true"><g fill="#fff"><circle cx="12" cy="12" r="2" opacity="1"/><circle cx="34" cy="8" r="1.6" opacity="0.8"/><circle cx="56" cy="13" r="2.2" opacity="1"/><circle cx="64" cy="30" r="1.6" opacity="0.7"/><circle cx="8" cy="36" r="1.8" opacity="0.8"/></g><rect x="13" y="24" width="46" height="33" rx="4" fill="#e6edfa"/><path d="M13 34V28a4 4 0 0 1 4-4h38a4 4 0 0 1 4 4v6z" fill="#a9b9dc"/><circle cx="18" cy="29.800" r="1.600" fill="#f26a5e"/><circle cx="23" cy="29.800" r="1.600" fill="#f5bd4f"/><circle cx="28" cy="29.800" r="1.600" fill="#5fc355"/><rect x="18" y="39" width="18" height="3" rx="1.500" fill="#9fb0d6"/><rect x="18" y="45" width="30" height="3" rx="1.500" fill="#c3cfe8"/><path d="M10.500 26c-.8-4 2.500-6 6-6.500 5-.8 7-3.700 13-3.500 5 .2 7 2 12 1.800 6-.3 9-1 13 .7 4 1.500 7.500 3.500 7 7.500-.4 2.600-3.500 2.600-4.500.6-9-1.200-33-1.200-42 0-1 2-4 2-4.500-.6z" fill="#fff"/><path d="M0 72V63c9-5 18-3 27-1 12 3 26-4 45 0v10z" fill="#f4f7ff"/></svg></div>
         <h3 data-en="It settles everywhere">Elle se pose partout</h3>
         <p data-en="On your windows and at the bottom of the screen. Move a window and its snow follows. Shrink it and whatever sticks out falls off.">Sur vos fenêtres et en bas de l'écran. Déplacez une fenêtre, sa neige la suit. Rétrécissez-la, ce qui dépasse tombe.</p>
       </div>
       <div class="card" data-cap="10">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l5.6 14 1.9-5.5L18 10.600z"/><path d="M17 16.5h.01M20 14h.01M20.5 18.5h.01"/></svg></div>
+        <div class="tile"><svg viewBox="0 0 72 72" aria-hidden="true"><path d="M0 72V52c8-6 16-5 21 1 5 8 14 9 22 5 9-5 18-8 29-3v17z" fill="#f4f7ff"/><g fill="#fff"><circle cx="47" cy="42" r="3.2" opacity="1"/><circle cx="55" cy="33" r="2.6" opacity="1"/><circle cx="60" cy="45" r="2.2" opacity="1"/><circle cx="64" cy="24" r="2" opacity="0.9"/><circle cx="50" cy="25" r="1.8" opacity="0.8"/><circle cx="41" cy="35" r="2" opacity="0.9"/></g><path d="M20 15v32l8-7 5 11 6-2.700-5-10.800 10.500-.8z" fill="#fff" stroke="#111c44" stroke-width="2.400" stroke-linejoin="round"/></svg></div>
         <h3 data-en="Sweep, shake">Balayez, secouez</h3>
         <p data-en="Your cursor digs into the snow and flings it if it moves fast. Shake a window to knock off what it carries.">Le curseur creuse la neige et la projette s'il va vite. Secouez une fenêtre pour faire tomber ce qu'elle porte.</p>
       </div>
       <div class="card" data-cap="10">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="5"/><circle cx="12" cy="7" r="3.2"/><path d="M7.3 13.5 4 11.5M16.7 13.5l3.3-2M12 14.5h.01M12 17.5h.01"/></svg></div>
+        <div class="tile"><svg viewBox="0 0 72 72" aria-hidden="true"><g fill="#fff"><circle cx="10" cy="16" r="2" opacity="0.9"/><circle cx="20" cy="34" r="1.6" opacity="0.7"/><circle cx="62" cy="18" r="2.2" opacity="1"/><circle cx="58" cy="38" r="1.6" opacity="0.8"/><circle cx="12" cy="46" r="1.8" opacity="0.8"/></g><path d="M0 72V63c14-5 26-3 38-2 12 1 22-3 34 0v11z" fill="#dbe6ff"/><path d="M22 42 13 34M50 42l9-8" stroke="#7a4b2c" stroke-width="2.200" stroke-linecap="round"/><circle cx="36" cy="54" r="13.500" fill="#f4f7ff"/><circle cx="36" cy="37" r="10" fill="#fff"/><circle cx="36" cy="23" r="7.500" fill="#f4f7ff"/><path d="M28.500 30.500q7.500 4.500 15 0l.6 3.400q-8 4.600-16.200 0z" fill="#e8434a"/><path d="M41 32l3.500 9h-4.500l-2-8z" fill="#c9323a"/><path d="M29 17h14M31.500 17V8h9v9z" fill="#111c44" stroke="#111c44" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 23.500l8 1.500-8 1.300z" fill="#ff9a3d"/><g fill="#111c44"><circle cx="33" cy="21.500" r="1.200"/><circle cx="38.800" cy="21.500" r="1.200"/><circle cx="36" cy="49" r="1.400"/><circle cx="36" cy="55" r="1.400"/></g></svg></div>
         <h3 data-en="Snowballs and snowman">Boules et bonhomme</h3>
         <p data-en="Click in the snow to make a ball, roll it to make it bigger, throw it. Stack three balls and you get a snowman.">Cliquez dans la neige pour former une boule, faites-la rouler pour la grossir, lancez-la. Trois boules empilées deviennent un bonhomme.</p>
       </div>
       <div class="card" data-cap="10">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V9.5h6l3.5 3.5v4z"/><path d="M9 14H6.5M4 8c1.2 3 1.6 6 .5 10"/><circle cx="11.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/></svg></div>
+        <div class="tile"><svg viewBox="0 0 72 72" aria-hidden="true"><g fill="#fff"><circle cx="14" cy="12" r="2" opacity="0.9"/><circle cx="34" cy="9" r="1.6" opacity="0.8"/><circle cx="60" cy="14" r="2.2" opacity="1"/><circle cx="8" cy="28" r="1.8" opacity="0.8"/></g><path d="M0 72V62h72v10z" fill="#dbe6ff"/><path d="M72 64H56c-3-9 1-17 7-20 4-2 7-1 9 1z" fill="#f4f7ff"/><rect x="8" y="35" width="24" height="19" rx="2.500" fill="#e07a1c"/><path d="M30 54V26a3 3 0 0 1 3-3h9l8 13v18z" fill="#ff9a3d"/><path d="M35 28h6l5 9H35z" fill="#cfe2ff"/><rect x="33" y="18.500" width="6" height="4.500" rx="1.500" fill="#ffd34d"/><path d="M50 47h5" stroke="#111c44" stroke-width="3"/><path d="M55 37q-3 13 6 25" fill="none" stroke="#ffd34d" stroke-width="4.500" stroke-linecap="round"/><g fill="#111c44"><circle cx="18" cy="56" r="6.500"/><circle cx="42" cy="56" r="6.500"/></g><g fill="#cdd9f1"><circle cx="18" cy="56" r="2.600"/><circle cx="42" cy="56" r="2.600"/></g></svg></div>
         <h3 data-en="The snowplow">Le chasse-neige</h3>
         <p data-en="Too much snow? Send it out: it crosses the screen, clears the ground and knocks over anything in its way.">Trop de neige ? Envoyez-le : il traverse l'écran, dégage le sol et renverse ce qui traîne.</p>
       </div>
       <div class="card" data-cap="10">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg></div>
+        <div class="tile"><svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="15" fill="#f6f8fc"/><g stroke="#2b55c7" stroke-width="1.700" stroke-linecap="round"><path d="M46 3v9M42.100 5.250l7.800 4.500M49.900 5.250l-7.800 4.500"/></g><rect x="57" y="5" width="9" height="5" rx="1.500" fill="#b9c4dc"/><rect x="16" y="21" width="42" height="40" rx="6" fill="#f6f8fc"/><rect x="22" y="28" width="13" height="3.400" rx="1.700" fill="#b9c4dc"/><rect x="41" y="26" width="12" height="7" rx="3.500" fill="#3388ff"/><circle cx="49.500" cy="29.500" r="2.500" fill="#fff"/><rect x="22" y="40.500" width="30" height="3" rx="1.500" fill="#d5dcea"/><rect x="22" y="40.500" width="14" height="3" rx="1.500" fill="#3388ff"/><circle cx="36" cy="42" r="4" fill="#fff" stroke="#b9c4dc"/><rect x="22" y="51" width="22" height="3.400" rx="1.700" fill="#d5dcea"/></svg></div>
         <h3 data-en="Discreet">Discret</h3>
         <p data-en="A simple icon to set how hard it snows. Flocon pauses when your screen locks and uses very little power.">Une simple icône pour régler la cadence de la neige. Flocon se met en pause quand l'écran se verrouille et consomme très peu.</p>
+      </div>
+    </div>
+    <div class="card pet" data-cap="10">
+      <div class="sky">
+        <svg viewBox="-46 -46 92 50" aria-hidden="true" stroke="#1a1c2e" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+          <g fill="none"><path d="M-17-6C-27-2-33-3-38-9" stroke-width="8.600"/><path d="M-17-6C-27-2-33-3-38-9" stroke="#444a70" stroke-width="6.400"/><path d="M-34.500-6Q-36.500-7.300-38-9" stroke="#fbf0dc" stroke-width="6.400"/></g>
+          <g class="breath"><ellipse cx="0" cy="-10.500" rx="21.500" ry="11" fill="#444a70"/></g>
+          <rect x="10" y="-4.600" width="17" height="5" rx="2.500" fill="#d9cfbf"/>
+          <ellipse cx="-10" cy="-7.500" rx="10.500" ry="8" fill="#444a70"/><rect x="-9" y="-4.400" width="15" height="5" rx="2.500" fill="#fbf0dc"/>
+          <path d="M7-7Q14 0 23-3" fill="none" stroke-width="7.400"/><path d="M7-7Q14 0 23-3" fill="none" stroke="#e23b43" stroke-width="5.200"/>
+          <path d="M9.500-20.500 12.500-31 18-21.500z" fill="#363b5c"/><path d="M18-22.500 24-34 28-21z" fill="#444a70"/><path d="M20.300-23.500 23.800-30.500 26-22.500z" fill="#f2a0ac" stroke="none"/>
+          <ellipse cx="19" cy="-13" rx="13" ry="11" fill="#444a70"/><ellipse cx="25.500" cy="-7.300" rx="7" ry="4.400" fill="#fbf0dc" stroke="none"/>
+          <path d="M29.600-11h3.300l-1.600 2.200z" fill="#f2a0ac" stroke-width=".6"/><path d="M18.500-15q2.700 2.400 5.400 0M25.200-15q3 2.600 6 0" fill="none" stroke-width="1.300"/>
+          <path d="M32-8l9-1M32-6.500l9.500.8" stroke="#fbf0dc" stroke-width=".6"/>
+          <g fill="none" stroke="#dbe6ff" stroke-width="1.500"><path class="zz" d="M31-27h4l-4 5h4"/><path class="zz" d="M37-36h5.500l-5.500 6.500h5.500"/></g>
+        </svg>
+      </div>
+      <div class="say">
+        <h3 data-en="New: a cat on your desktop">Nouveau : un chat sur votre bureau</h3>
+        <p data-en="Turn on “Mon chat” in the menu. It follows your cursor, hops from window to window and dozes off when you stop moving. Pet it and it purrs, pick it up and it dangles. It can stay even without the snow.">Activez « Mon chat » dans le menu. Il suit votre curseur, saute de fenêtre en fenêtre et s'endort quand vous ne bougez plus. Caressez-le, il ronronne. Attrapez-le, il se balance. Il peut même rester sans la neige.</p>
       </div>
     </div>
   </section>
 
   <section>
     <h2 data-en="What you get">Ce que vous recevez</h2>
-    <p class="sub" data-en="The Mac and Windows versions are in the folder. Your key activates on 1 computer, or on 3 with the “3 computers” option. Instant download after payment.">Les versions Mac et Windows sont dans le dossier. Votre clé s'active sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ». Téléchargement immédiat après le paiement.</p>
+    <p class="sub" data-en="You get both the Mac and Windows versions. Your key activates on 1 computer, or on 3 with the “3 computers” option. Instant download after payment.">Vous recevez les versions Mac et Windows. Votre clé s'active sur 1 ordinateur, ou sur 3 avec l'offre « 3 ordinateurs ». Téléchargement immédiat après le paiement.</p>
     <div class="pair">
       <div class="card" data-cap="10">
         <h3 data-en="In your purchase">Dans votre achat</h3>
@@ -255,7 +285,7 @@ src="https://www.facebook.com/tr?id=1471003668488031&ev=PageView&noscript=1"
           <li data-en="Flocon for Mac">Flocon pour Mac</li>
           <li data-en="Flocon for Windows">Flocon pour Windows</li>
           <li data-en="Your license key, in the receipt email">Votre clé de licence, dans l'e-mail de reçu</li>
-          <li data-en="Installation guide in each folder (in French)">Une notice d'installation dans chaque dossier</li>
+          <li data-en="Installation guide with each version (in French)">Une notice d'installation avec chaque version</li>
           <li data-en="Updates, sent by email">Les mises à jour, envoyées par e-mail</li>
         </ul>
       </div>
