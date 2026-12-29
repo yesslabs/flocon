@@ -2150,7 +2150,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 panels[2].ignoresMouseEvents = true
                 for view in views { view.isPaused = true }
                 for panel in panels { panel.orderOut(nil) }
-                panels[0].alphaValue = 1
+                // lancée désactivée, la neige n'a encore jamais été dessinée : le calque reste invisible jusqu'au fondu
+                // d'apparition, sinon il s'affichait vide, en gris, à l'activation
+                if revealed { panels[0].alphaValue = 1 }
             }
         } else {
             scene.bare = false
