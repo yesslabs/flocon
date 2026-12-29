@@ -97,7 +97,8 @@ private struct Pose {
 private enum Tail {
     static let proud: [CGFloat] = [2.25, 2.0, 1.75, 1.55, 1.4, 1.25, 1.05, 0.85]   // dressée en point d'interrogation
     static let relaxed: [CGFloat] = [2.7, 2.5, 2.25, 2.05, 1.9, 1.75, 1.6, 1.45]
-    static let curl: [CGFloat] = [3.6, 4.0, 4.5, 5.0, 5.5, 5.9, 6.15, 6.3]          // enroulée au sol
+    static let ground: [CGFloat] = [3.25, 3.2, 3.12, 3.0, 2.8, 2.4, 1.95, 1.6]   // posée au sol derrière lui, le bout relevé
+    static let asleep: [CGFloat] = [3.3, 3.22, 3.15, 3.1, 3.0, 2.85, 2.65, 2.45]  // couchée, le bout à peine levé
     static let flat: [CGFloat] = [3.05, 3.1, 3.1, 3.05, 3.0, 2.9, 2.75, 2.6]        // tendue derrière
     static let hang: [CGFloat] = Array(repeating: -.pi / 2, count: 8)
 }
@@ -523,14 +524,14 @@ final class Cat {
         case .sit, .groom:
             p.bodyX = -5; p.bodyY = 14; p.bodyRot = 0.6; p.headX = 12; p.headY = 38
             p.rearFold = 0.55; p.rearRot = 1.25; p.frontRot = -0.05
-            rest = Tail.curl; sway = 0.1
+            rest = Tail.ground; sway = 0.1
             if mode == .groom {
                 p.paw = 1; p.headX = 13; p.headY = 35; p.headRot = -0.35 + sin(t * 9) * 0.12; p.lids = 0.7; p.mouth = 0.3
             }
         case .sleep:
             p.bodyY = 10; p.bodySY = 0.82; p.bodySX = 1.08; p.headX = 20; p.headY = 15; p.headRot = -0.18
             p.rearFold = 0.25; p.frontFold = 0.25; p.lids = 1; p.ears = 0.15
-            rest = Tail.curl; sway = 0.05; swayRate = 0.8
+            rest = Tail.asleep; sway = 0.05; swayRate = 0.8
         case .crouch:
             p.bodyX = -2; p.bodyY = 11.5; p.bodyRot = -0.08; p.headX = 21; p.headY = 21
             p.rearFold = 0.72; p.frontFold = 0.78; p.frontRot = 0.25; p.pupil = 1.9
