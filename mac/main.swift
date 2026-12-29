@@ -1630,7 +1630,8 @@ final class SnowScene: SKScene {
 
     var catSurfaces: [Int: Surface] { surfaces }
     var catPlough: CGFloat? { plough?.position.x }
-    var catSnowfall: CGFloat { bare ? 0 : CGFloat(flakes.count) / 900 }
+    var snowing = true                // faux quand la neige est désactivée et que seul le chat reste
+    var catSnowfall: CGFloat { bare || !snowing ? 0 : CGFloat(flakes.count) / 900 }
 
     /// Où poser les pattes sur le rebord `k` à l'abscisse `x` (là où il est affiché), et l'épaisseur de neige.
     func catFloor(_ k: Int, _ x: CGFloat) -> (p: CGPoint, snow: CGFloat)? {
@@ -1890,14 +1891,14 @@ struct MenuView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                HStack(spacing: 10) {
-                    Label("Mon chat", systemImage: "cat.fill")
-                    Spacer()
-                    Toggle("Mon chat", isOn: Binding(get: { settings.cat }, set: setCat)).toggleStyle(SnowSwitch()).labelsHidden()
-                }
             }
             .disabled(!settings.enabled)
             .opacity(settings.enabled ? 1 : 0.45)
+            HStack(spacing: 10) {
+                Label("Mon chat", systemImage: "cat.fill")
+                Spacer()
+                Toggle("Mon chat", isOn: Binding(get: { settings.cat }, set: setCat)).toggleStyle(SnowSwitch()).labelsHidden()
+            }
             Divider()
             Toggle("Ouvrir au démarrage du Mac", isOn: Binding(get: { settings.atLogin }, set: setLogin))
             if settings.loginPending {
@@ -2004,6 +2005,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 self.settings.cat = on
                 UserDefaults.standard.set(on, forKey: "chat")
                 self.scene.setCat(on)
+                guard self.mode == 0 else { return }
+                if on { self.showCatAlone(); return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {   // après le petit nuage de son départ
+                    guard self.mode == 0, !self.settings.cat else { return }
+                    self.views[2].isPaused = true
+                    self.panels[2].ignoresMouseEvents = true
+                    self.panels[2].orderOut(nil)
+                }
             }))
         let item = NSMenuItem()
         item.view = host
@@ -2138,6 +2147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         self.mode = mode
         UserDefaults.standard.set(mode, forKey: "mode")
         settings.enabled = mode != 0
+        scene.snowing = mode != 0
         if mode == 0 {
             // la neige posée s'évapore et les flocons s'effacent, puis seulement on arrête tout
             scene.releaseDrag()
@@ -2147,9 +2157,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 guard self.mode == 0 else { return }   // réactivée entre-temps
                 scene.evaporate(animated: false)       // au retour : aucun tas, la neige repart de zéro
                 scene.removeSnowPanels()
-                panels[2].ignoresMouseEvents = true
-                for view in views { view.isPaused = true }
-                for panel in panels { panel.orderOut(nil) }
+                let cat = settings.cat   // le chat peut rester sans la neige : on garde alors le calque de devant
+                if !cat { panels[2].ignoresMouseEvents = true }
+                for (i, view) in views.enumerated() where !(cat && i == 2) { view.isPaused = true }
+                for (i, panel) in panels.enumerated() where !(cat && i == 2) { panel.orderOut(nil) }
+                if cat { showCatAlone() }
                 // lancée désactivée, la neige n'a encore jamais été dessinée : le calque reste invisible jusqu'au fondu
                 // d'apparition, sinon il s'affichait vide, en gris, à l'activation
                 if revealed { panels[0].alphaValue = 1 }
@@ -2173,6 +2185,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    /// Neige désactivée mais chat activé : seul le calque de devant, où vit le chat, est affiché.
+    private func showCatAlone() {
+        guard mode == 0, settings.cat else { return }
+        layout()
+        scene.setCat(true)
+        applyPause()
+        panels[2].orderFrontRegardless()
+        if panels[2].alphaValue < 1 {   // jamais encore dessiné : il apparaît en fondu, comme au lancement
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in
+                NSAnimationContext.runAnimationGroup { $0.duration = 0.4; panels[2].animator().alphaValue = 1 }
+            }
+        }
+    }
+
     /// Fin de l'essai : la neige s'évapore, puis la fenêtre de clé revient, sans nouvel essai avant le prochain lancement.
     private func endTrial() {
         menu.cancelTracking()
@@ -2185,14 +2211,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func applyPause() {
-        let paused = mode == 0 || asleep || inactive || locked
-        if paused {
+        let off = asleep || inactive || locked
+        let paused = mode == 0 || off
+        let front = mode == 0 && settings.cat ? off : paused   // le calque du chat tourne même neige désactivée
+        if front {
             scene.releaseDrag()
             panels[2].ignoresMouseEvents = true
-        } else if views.contains(where: { $0.isPaused }) {
+        } else if views[2].isPaused {
             scene.resumed = true
         }
-        for view in views { view.isPaused = paused }
+        for (i, view) in views.enumerated() { view.isPaused = i == 2 ? front : paused }
     }
 
 }

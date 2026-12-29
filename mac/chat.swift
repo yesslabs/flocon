@@ -15,6 +15,7 @@ func leap(from a: CGPoint, to b: CGPoint, lift: CGFloat, g: CGFloat) -> CGVector
 }
 
 let catGravity: CGFloat = 1900
+let catSize: CGFloat = 1.35   // échelle du dessin
 
 private enum Art {
     static let fur = rgb(0.27, 0.29, 0.44), furFar = rgb(0.19, 0.2, 0.32), ink = rgb(0.09, 0.1, 0.17)
@@ -108,8 +109,9 @@ final class Cat {
     private var legs: [SKNode] = []      // arrière loin, avant loin, arrière près, avant près
     private var ears: [SKNode] = []
     private var pupils: [SKNode] = []
-    private let tailInk = Art.line(Art.ink, 9, z: 21.55), tailFur = Art.line(Art.fur, 6.6, z: 21.6), tailTip = Art.line(Art.cream, 6.4, z: 21.62)
-    private let scarfInk = Art.line(Art.ink, 6.2, z: 22.33), scarfWool = Art.line(Art.wool, 4.2, z: 22.34)
+    private let tailInk = Art.line(Art.ink, 9 * catSize, z: 21.55), tailFur = Art.line(Art.fur, 6.6 * catSize, z: 21.6)
+    private let tailTip = Art.line(Art.cream, 6.4 * catSize, z: 21.62)
+    private let scarfInk = Art.line(Art.ink, 6.2 * catSize, z: 22.33), scarfWool = Art.line(Art.wool, 4.2 * catSize, z: 22.34)
     private var tailPts: [CGPoint] = [], scarfPts: [CGPoint] = []
     private var tailRest = Tail.relaxed
 
@@ -362,8 +364,8 @@ final class Cat {
         vel = .zero
         targetX = nil
         set(.stand)
-        scene.catPrint(k, x - 8)
-        scene.catPrint(k, x + 8)
+        scene.catPrint(k, x - 8 * catSize)
+        scene.catPrint(k, x + 8 * catSize)
         if !greeted { greeted = true; say("Miaou !") } else if thrown { say("Mraou !") }
         thrown = false
     }
@@ -378,7 +380,7 @@ final class Cat {
         swingVel += ((target - swing) * 90 - swingVel * 5) * dt
         swing += swingVel * dt
         spin = 1.3 * dir + swing
-        let q = CGPoint(x: 16 * facing, y: 25)   // la nuque, dans le repère du chat
+        let q = CGPoint(x: 16 * facing * catSize, y: 25 * catSize)   // la nuque, dans le repère du chat
         pos = CGPoint(x: hand.x - (q.x * cos(spin) - q.y * sin(spin)), y: hand.y - (q.x * sin(spin) + q.y * cos(spin)))
     }
 
@@ -479,10 +481,10 @@ final class Cat {
         if abs(vx) > 5 { dir = vx > 0 ? 1 : -1 }
         guard abs(vx) > 0.5 else { return }
         let nx = pos.x + vx * dt
-        if scene.catFloor(o.k, (scene.catSurfaces[o.k]?.x0 ?? 0) + o.dx + (nx - pos.x) + dir * 12) == nil {
+        if scene.catFloor(o.k, (scene.catSurfaces[o.k]?.x0 ?? 0) + o.dx + (nx - pos.x) + dir * 12 * catSize) == nil {
             // bord du rebord : il s'arrête, et saute si ce qu'il veut est plus loin
             vx = 0
-            if let tx = targetX, (tx - pos.x) * dir > 20, let hop = scene.catHop(beyond: pos.x + dir * 12, dir: dir, y: pos.y - sink) {
+            if let tx = targetX, (tx - pos.x) * dir > 20, let hop = scene.catHop(beyond: pos.x + dir * 12 * catSize, dir: dir, y: pos.y - sink) {
                 prepare(hop, crouch: 0.22, lift: 40)
             } else {
                 targetX = nil
@@ -494,9 +496,9 @@ final class Cat {
         pos.x = nx
         phase += abs(vx) * dt / (abs(vx) > 130 ? 30 : 24) * 2 * .pi
         if Int(phase / .pi) != Int(before / .pi) {   // une patte se pose : elle marque la neige
-            scene.catPrint(o.k, pos.x + dir * (Int(phase / .pi) % 2 == 0 ? 11 : -12))
+            scene.catPrint(o.k, pos.x + dir * (Int(phase / .pi) % 2 == 0 ? 11 : -12) * catSize)
         }
-        if abs(vx) > 30 { _ = scene.catBat(CGPoint(x: pos.x + dir * 24, y: pos.y - sink), vx * 2.2) }
+        if abs(vx) > 30 { _ = scene.catBat(CGPoint(x: pos.x + dir * 24 * catSize, y: pos.y - sink), vx * 2.2) }
     }
 
     private func prepare(_ to: CGPoint, crouch: CGFloat, lift: CGFloat, pounce: Bool = false) {
@@ -635,7 +637,8 @@ final class Cat {
         if mode != .held { spin *= exp(-dt * 9) }   // il retombe toujours sur ses pattes
         root.position = pos
         root.zRotation = spin
-        root.xScale = abs(facing) < 0.06 ? (facing < 0 ? -0.06 : 0.06) : facing
+        root.xScale = (abs(facing) < 0.06 ? (facing < 0 ? -0.06 : 0.06) : facing) * catSize
+        root.yScale = catSize
         shadowA += ((on != nil ? 1 : 0) - shadowA) * min(1, dt * 10)
         shadow.alpha = shadowA
 
@@ -644,10 +647,10 @@ final class Cat {
             let d = rest[i] - tailRest[i]
             tailRest[i] += atan2(sin(d), cos(d)) * min(1, dt * 5)
         }
-        let floorY: CGFloat? = on != nil ? pos.y + 2.5 : nil
-        chain(&tailPts, base: body.convert(CGPoint(x: -19.5, y: 3), to: scene), rest: tailRest, seg: 5.6,
+        let floorY: CGFloat? = on != nil ? pos.y + 2.5 * catSize : nil
+        chain(&tailPts, base: body.convert(CGPoint(x: -19.5, y: 3), to: scene), rest: tailRest, seg: 5.6 * catSize,
               sway: sway, rate: swayRate, stiff: stiff, floorY: floorY, dt: dt)
-        chain(&scarfPts, base: head.convert(CGPoint(x: -8, y: -9.5), to: scene), rest: scarf, seg: 4.4,
+        chain(&scarfPts, base: head.convert(CGPoint(x: -8, y: -9.5), to: scene), rest: scarf, seg: 4.4 * catSize,
               sway: 0.12, rate: 3, stiff: 9, floorY: floorY, dt: dt)
         let tail = Art.smooth(tailPts)
         tailInk.path = tail
@@ -695,7 +698,7 @@ final class Cat {
         bubble.lineWidth = 1
         bubble.addChild(label)
         let hw = head.convert(CGPoint.zero, to: scene)
-        bubble.position = CGPoint(x: hw.x, y: hw.y + 28)
+        bubble.position = CGPoint(x: hw.x, y: hw.y + 32 * catSize)
         bubble.zPosition = 24
         bubble.setScale(0.3)
         scene.addChild(bubble)
