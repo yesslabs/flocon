@@ -688,8 +688,9 @@ final class SnowScene: SKScene {
         l.mask = l.h.indices.map { s.covers(columnX(s, $0)) }
     }
 
-    private func readSurfaces(_ info: [[String: Any]]) -> (surfaces: [Int: Surface], open: Set<Int>) {
+    private func readSurfaces(_ info: [[String: Any]]) -> (surfaces: [Int: Surface], open: Set<Int>, walk: [Int: Surface]) {
         var out: [Int: Surface] = [:]
+        var walk: [Int: Surface] = [:]   // rebords où le chat peut marcher
         var open: Set<Int> = []   // toutes les fenêtres ouvertes, même celles sans rebord visible
         let me = Int(ProcessInfo.processInfo.processIdentifier)
         var found: [(id: Int, r: CGRect, widget: Bool)] = []   // de la plus en avant à la plus en arrière
@@ -715,11 +716,13 @@ final class SnowScene: SKScene {
         for (i, (id, r, widget)) in found.enumerated() {
             // on ignore les fenêtres collées sous la barre des menus ou presque hors écran
             guard r.minY > menuBarH + 2, r.minY < H - 20 else { continue }
-            var cuts: [(CGFloat, CGFloat)] = []
+            var cuts: [(CGFloat, CGFloat)] = [], covered: [(CGFloat, CGFloat)] = []
             for (j, other) in found.enumerated() where j != i && !other.widget {
                 let o = other.r
                 // une fenêtre de devant masque le rebord, et aussi la bande de neige juste au-dessus
                 if j < i && o.minY <= r.minY && o.maxY > r.minY - 14 { cuts.append((o.minX, o.maxX)) }
+                // le chat, lui, se tient devant tout : seule une fenêtre posée sur le rebord même le gêne
+                if j < i && o.minY <= r.minY && o.maxY > r.minY { covered.append((o.minX, o.maxX)) }
                 // une fenêtre de derrière qui dépasse juste au-dessus du rebord fait écran : les flocons tombent
                 // derrière elle, ils ne peuvent donc pas se poser là
                 if j > i && o.minY < r.minY - 2 && o.maxY > r.minY - 2 { cuts.append((o.minX, o.maxX)) }
@@ -729,6 +732,8 @@ final class SnowScene: SKScene {
                 out[id] = Surface(x0: r.minX, x1: r.maxX, y: H - r.minY, visible: vis, maxH: 12,
                                   radius: min(widget ? 28 : windowRadius, r.width / 2, r.height / 2), margin: widget ? 8 : 0)
             }
+            let free = subtract(max(r.minX, 0), min(r.maxX, W), covered)
+            if !free.isEmpty { walk[id] = Surface(x0: r.minX, x1: r.maxX, y: H - r.minY, visible: free, maxH: 12) }
         }
         // le sol disparaît derrière les fenêtres qui descendent jusqu'en bas de l'écran, et ne passe pas devant le Dock
         var low = front.filter { $0.maxY > H - 12 }.map { ($0.minX, $0.maxX) }
@@ -742,11 +747,23 @@ final class SnowScene: SKScene {
             low.append((d.minX, d.maxX))
         }
         out[groundKey] = Surface(x0: 0, x1: W, y: 0, visible: subtract(0, W, low), maxH: 30)
-        return (out, open)
+        // le sol du chat passe devant les fenêtres qui descendent jusqu'en bas : sinon il tombait sous l'écran
+        walk[dockKey] = out[dockKey]
+        walk[groundKey] = Surface(x0: 0, x1: W, y: 0, visible: subtract(0, W, out[dockKey]?.visible ?? []), maxH: 30)
+        return (out, open, walk)
     }
 
-    private func refreshSurfaces(_ list: [[String: Any]], _ dt: CGFloat) {
-        let (new, open) = readSurfaces(list)
+    func refreshSurfaces(_ list: [[String: Any]], _ dt: CGFloat) {
+        let (new, open, walk) = readSurfaces(list)
+        // une fenêtre qui change de largeur toute seule est animée par macOS (ouverture, réduction, zoom) : le chat
+        // n'y tient pas et ne s'y pose pas tant qu'elle n'est pas stable depuis quelques relevés
+        for (k, s) in walk where k >= 0 {
+            if let old = walkWidth[k], abs(s.x1 - s.x0 - old) > 0.5, NSEvent.pressedMouseButtons == 0 { morphing[k] = 8 }
+            else if let n = morphing[k] { morphing[k] = n > 1 ? n - 1 : nil }
+        }
+        morphing = morphing.filter { walk[$0.key] != nil }
+        walkWidth = walk.mapValues { $0.x1 - $0.x0 }
+        catSurfaces = walk.filter { morphing[$0.key] == nil }
         for (k, s) in new {
             guard let l = ledges[k] else {
                 let n = max(1, Int(ceil((s.x1 - s.x0) / col)))
@@ -1628,24 +1645,19 @@ final class SnowScene: SKScene {
         }
     }
 
-    /// Les rebords où le chat peut marcher. Le sol lui reste ouvert devant les fenêtres qui descendent jusqu'en bas
-    /// de l'écran (la neige, elle, passe derrière) : sinon il tombait sous l'écran et s'y perdait.
-    var catSurfaces: [Int: Surface] {
-        var all = surfaces
-        if var g = all[groundKey] {
-            g.visible = subtract(0, W, all[dockKey]?.visible ?? [])
-            all[groundKey] = g
-        }
-        return all
-    }
+    /// Les rebords où le chat peut marcher. Ce ne sont pas ceux de la neige, qui en retire des morceaux pour ses flocons.
+    private(set) var catSurfaces: [Int: Surface] = [:]
+    private var walkWidth: [Int: CGFloat] = [:], morphing: [Int: Int] = [:]
     var catPlough: CGFloat? { plough?.position.x }
 
     /// Où poser les pattes sur le rebord `k` à l'abscisse `x` (là où il est affiché), et l'épaisseur de neige.
     func catFloor(_ k: Int, _ x: CGFloat) -> (p: CGPoint, snow: CGFloat)? {
         guard let s = catSurfaces[k], s.covers(x - 6), s.covers(x + 6) else { return nil }
-        guard let l = ledges[k], !l.h.isEmpty, l.bed.count == l.h.count else { return (CGPoint(x: x, y: s.y), 0) }
+        guard surfaces[k] != nil, let l = ledges[k], !l.h.isEmpty, l.bed.count == l.h.count else { return (CGPoint(x: x, y: s.y), 0) }
         let c = column(s, x, l.h.count)
-        return (CGPoint(x: x + l.offset.dx, y: s.y + l.lift + l.offset.dy), max(0, l.bed[c] + l.h[c]))
+        // l'avance sur la fenêtre ne vaut que si on la tient : animée par macOS, elle dépassait puis revenait en arrière
+        let lead = NSEvent.pressedMouseButtons != 0 ? l.offset : .zero
+        return (CGPoint(x: x + lead.dx, y: s.y + lead.dy), max(0, l.bed[c] + l.h[c]))
     }
 
     /// Le dessus le plus proche au-dessus du point : la fenêtre qui vient de s'ouvrir par-dessus le chat.
@@ -1659,7 +1671,7 @@ final class SnowScene: SKScene {
 
     /// Fenêtre secouée sous le chat : la vitesse de la secousse.
     func catShaken(_ k: Int) -> CGVector? {
-        guard k >= 0, let l = ledges[k], l.lift > 2 || l.agitation > shaking else { return nil }
+        guard k >= 0, surfaces[k] != nil, let l = ledges[k], l.lift > 2 || l.agitation > shaking else { return nil }
         return l.trackVel
     }
 
@@ -2449,6 +2461,42 @@ if CommandLine.arguments.contains("--selftest") {
         }
         precondition(abs(p.x - b.x) < 2 && top > max(a.y, b.y) + 35)
     }
+
+    // chat et fenêtres qui s'ouvrent ou se ferment
+    let yard = SnowScene()
+    yard.size = CGSize(width: 1000, height: 800)
+    func win(_ id: Int, _ x: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat) -> [String: Any] {
+        [kCGWindowLayer as String: 0, kCGWindowNumber as String: id, kCGWindowAlpha as String: 1.0,
+         kCGWindowBounds as String: ["X": x, "Y": top, "Width": w, "Height": h]]
+    }
+    var kitty = Cat(scene: yard)
+    var path: [CGPoint] = []
+    func run(_ frames: Int, _ list: (Int) -> [[String: Any]]) {
+        path = []
+        for i in 0..<frames {
+            yard.refreshSurfaces(list(i), 1 / 60)
+            kitty.step(1 / 60, mouse: CGPoint(x: -5000, y: -5000))
+            path.append(kitty.pos)
+        }
+    }
+    let a = win(1, 200, 400, 600, 300), behind = win(2, 100, 200, 800, 500)
+    yard.refreshSurfaces([a], 1 / 60)
+    kitty.appear()
+    kitty.start(at: CGPoint(x: 500, y: 420))
+    run(30) { _ in [a] }
+    precondition(kitty.pos.y == 400)                     // posé sur la fenêtre
+    run(20) { _ in [a, behind] }
+    precondition(path.allSatisfy { $0.y == 400 })        // une fenêtre s'ouvre derrière : il ne bouge pas
+    run(90) { i in i < 20 ? [win(1, 200 + CGFloat(i) * 10, 400 + CGFloat(i) * 15, 600 - CGFloat(i) * 25, 300)] : [] }
+    precondition(zip(path, path.dropFirst()).allSatisfy { $1.y <= $0.y && abs($1.x - $0.x) < 5 })   // réduite : il tombe droit
+    precondition(kitty.pos.y == 0)
+    kitty = Cat(scene: yard)   // un chat neuf, avant qu'il ait envie de se promener
+    kitty.start(at: CGPoint(x: 500, y: 420))
+    run(30) { _ in [a] }
+    run(5) { _ in [win(3, 300, 300, 400, 200), a] }
+    precondition(path.allSatisfy { $0.y == 400 })        // recouvert : il attend que la fenêtre soit en place…
+    run(90) { _ in [win(3, 300, 300, 400, 200), a] }
+    precondition(kitty.pos.y == 500)                     // … puis saute dessus
     print("selftest ok")
     exit(0)
 }

@@ -117,8 +117,11 @@ final class Cat {
     private var tailRest = Tail.relaxed
 
     private var mode = Mode.air, modeT: CGFloat = 0, t: CGFloat = 0
-    private var pos = CGPoint.zero, vel = CGVector.zero
+    private(set) var pos = CGPoint.zero
+    private var vel = CGVector.zero
     private var on: (k: Int, dx: CGFloat)?
+    private var seat: Surface?                       // son rebord à l'image précédente
+    private var covered: CGFloat = 0                 // temps passé recouvert par une fenêtre
     private var sink: CGFloat = 0                    // pattes enfoncées dans la neige
     private var vx: CGFloat = 0, speed: CGFloat = 80, dir: CGFloat = 1, facing: CGFloat = 1
     private var targetX: CGFloat?
@@ -228,6 +231,12 @@ final class Cat {
         for n in nodes { n.alpha = 1; scene.addChild(n) }
     }
 
+    /// Lâche le chat à cet endroit, immobile (tests internes).
+    func start(at p: CGPoint) {
+        pos = p
+        fall(.zero)
+    }
+
     func vanish() {
         scene.catPuff(CGPoint(x: pos.x, y: pos.y + 18), 12)
         for n in nodes { n.run(.sequence([.fadeOut(withDuration: 0.25), .removeFromParent()])) }
@@ -315,13 +324,31 @@ final class Cat {
 
     /// Pose le chat sur son rebord, là où celui-ci est affiché ; faux s'il vient de tomber.
     private func follow(_ dt: CGFloat) -> Bool {
-        guard let o = on, let s = scene.catSurfaces[o.k] else { fall(CGVector(dx: vx, dy: 0)); return false }
+        guard var o = on, let s = scene.catSurfaces[o.k] else { fall(CGVector(dx: vx, dy: 0)); return false }
+        if let old = seat {
+            let d = s.x0 - old.x0
+            if abs(d - (s.x1 - old.x1)) > 0.5 {   // le Dock s'élargit, une fenêtre est redimensionnée : il reste en place
+                o.dx -= d
+                on = o
+            } else if hypot(d, s.y - old.y) > max(150, 6000 * dt) {   // la fenêtre a sauté ailleurs : elle ne l'emporte pas
+                fall(.zero)
+                return false
+            }
+        }
+        seat = s
         if let v = scene.catShaken(o.k) {   // fenêtre secouée : il saute en catastrophe
             scared = 1.2
             fall(CGVector(dx: v.dx * 0.6, dy: max(v.dy, 0) * 0.6 + 420))
             return false
         }
         guard let f = scene.catFloor(o.k, s.x0 + o.dx) else {
+            let x = s.x0 + o.dx
+            if x > s.x0 + 6, x < s.x1 - 6, covered < 0.25 {   // recouvert : il laisse la fenêtre finir de s'ouvrir
+                covered += dt
+                vx = 0
+                return false
+            }
+            covered = 0
             // une fenêtre s'est ouverte par-dessus lui : il saute sur elle plutôt que de tomber à travers
             if let up = scene.catCover(pos.x, above: pos.y - sink), up.y - pos.y < 520 {
                 on = nil
@@ -334,6 +361,7 @@ final class Cat {
             }
             return false
         }
+        covered = 0
         sink += (min(f.snow, 14) * 0.6 - sink) * min(1, dt * 6)
         pos = CGPoint(x: f.p.x, y: f.p.y + sink)
         return true
@@ -363,6 +391,7 @@ final class Cat {
         guard let s = scene.catSurfaces[k] else { return }
         let impact = -vel.dy
         on = (k, x - s.x0)
+        seat = s
         pos = CGPoint(x: x, y: y)
         squash = min(1, impact / 1400)
         if impact > 700 { scene.catPuff(pos, min(14, impact / 90)) }
