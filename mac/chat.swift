@@ -85,9 +85,9 @@ private struct Pose {
     var bodyX: CGFloat = 0, bodyY: CGFloat = 17, bodyRot: CGFloat = 0, bodySX: CGFloat = 1, bodySY: CGFloat = 1
     var headX: CGFloat = 19, headY: CGFloat = 28, headRot: CGFloat = 0
     var rearRot: CGFloat = 0, frontRot: CGFloat = 0, rearFold: CGFloat = 1, frontFold: CGFloat = 1, paw: CGFloat = 0
-    var ears: CGFloat = 0, lids: CGFloat = 0, mouth: CGFloat = 0, pupil: CGFloat = 1
+    var ears: CGFloat = 0, lids: CGFloat = 0, mouth: CGFloat = 0, pupil: CGFloat = 1, haunch: CGFloat = 0
     static let keys: [WritableKeyPath<Pose, CGFloat>] = [\.bodyX, \.bodyY, \.bodyRot, \.bodySX, \.bodySY, \.headX, \.headY,
-        \.headRot, \.rearRot, \.frontRot, \.rearFold, \.frontFold, \.paw, \.ears, \.lids, \.mouth, \.pupil]
+        \.headRot, \.rearRot, \.frontRot, \.rearFold, \.frontFold, \.paw, \.ears, \.lids, \.mouth, \.pupil, \.haunch]
     mutating func ease(to t: Pose, _ k: CGFloat) {
         for key in Pose.keys { self[keyPath: key] += (t[keyPath: key] - self[keyPath: key]) * k }
     }
@@ -106,7 +106,7 @@ private enum Tail {
 final class Cat {
     private enum Mode { case air, stand, sit, groom, sleep, crouch, held, pet, stretch }
     private unowned let scene: SnowScene
-    private let root = SKNode(), body = SKNode(), head = SKNode(), eyes = SKNode()
+    private let root = SKNode(), body = SKNode(), head = SKNode(), eyes = SKNode(), haunch = SKNode()
     private let shadow: SKShapeNode, lids: SKShapeNode, mouth: SKShapeNode
     private var legs: [SKNode] = []      // arrière loin, avant loin, arrière près, avant près
     private var ears: [SKNode] = []
@@ -154,6 +154,13 @@ final class Cat {
             root.addChild(leg)
             legs.append(leg)
         }
+        // assis, les pattes arrière se replient sous lui : une cuisse ronde et le pied à plat devant
+        haunch.position = Art.pt(-12, 1)
+        haunch.zPosition = 0.15
+        haunch.addChild(Art.shape(Art.oval(0, 8.5, 23, 17), Art.fur))
+        haunch.addChild(Art.shape(Art.pill(CGRect(x: 3, y: -0.6, width: 15, height: 5)), Art.cream, Art.ink, 1, z: 0.01))
+        haunch.alpha = 0
+        root.addChild(haunch)
         body.position = Art.pt(0, 17)
         body.addChild(Art.shape(Art.oval(0, 0, 42, 23), Art.fur))
         body.addChild(Art.shape(Art.oval(7, -5.5, 17, 8.5), Art.cream, nil, z: 0.01))
@@ -523,7 +530,7 @@ final class Cat {
             else if gait > 0.3 { rest = Tail.proud; sway = 0.12 }
         case .sit, .groom:
             p.bodyX = -5; p.bodyY = 14; p.bodyRot = 0.6; p.headX = 12; p.headY = 38
-            p.rearFold = 0.55; p.rearRot = 1.25; p.frontRot = -0.05
+            p.rearFold = 0.2; p.haunch = 1; p.frontRot = -0.05
             rest = Tail.ground; sway = 0.1
             if mode == .groom {
                 p.paw = 1; p.headX = 13; p.headY = 35; p.headRot = -0.35 + sin(t * 9) * 0.12; p.lids = 0.7; p.mouth = 0.3
@@ -598,6 +605,8 @@ final class Cat {
         eyes.alpha = 1 - q.lids
         lids.alpha = q.lids
         mouth.alpha = q.mouth
+        haunch.alpha = q.haunch
+        haunch.yScale = 0.6 + 0.4 * q.haunch
         earTwitch -= dt
         if earTwitch < -0.25 { earTwitch = .random(in: 3...9) }
         ears[0].zRotation = q.ears
