@@ -135,7 +135,6 @@ final class Cat {
     private var nextIdea: CGFloat = 2                // prochaine envie quand on ne joue pas avec lui
     private var blink: CGFloat = 3, earTwitch: CGFloat = 4, scared: CGFloat = 0
     private var stroke: CGFloat = 0                  // caresses du curseur
-    private var pets = 0
     private var hand = CGPoint.zero, handVel: CGFloat = 0, grabStart = CGPoint.zero, pressing = false
     private var trail: [(t: CGFloat, p: CGPoint)] = []
     private var swing: CGFloat = 0, swingVel: CGFloat = 0
@@ -314,13 +313,7 @@ final class Cat {
         guard m != mode else { return }
         mode = m
         modeT = 0
-        switch m {
-        case .pet:
-            pets += 1
-            heartT = 0
-            if pets % 3 == 0 { say("Rrrrr ♥") }
-        default: break
-        }
+        if m == .pet { heartT = 0 }
     }
 
     /// Pose le chat sur son rebord, là où celui-ci est affiché ; faux s'il vient de tomber.
@@ -714,29 +707,7 @@ final class Cat {
         }
     }
 
-    // MARK: Petites bulles
-
-    private func say(_ text: String) {
-        let label = SKLabelNode(text: text)
-        label.fontName = "AvenirNext-DemiBold"
-        label.fontSize = 11
-        label.fontColor = Art.ink
-        label.verticalAlignmentMode = .center
-        label.zPosition = 0.01
-        let w = label.frame.width + 14
-        let bubble = SKShapeNode(rect: CGRect(x: -w / 2, y: -9, width: w, height: 18), cornerRadius: 9)
-        bubble.fillColor = .white
-        bubble.strokeColor = Art.ink
-        bubble.lineWidth = 1
-        bubble.addChild(label)
-        let hw = head.convert(CGPoint.zero, to: scene)
-        bubble.position = CGPoint(x: hw.x, y: hw.y + 32 * catSize)
-        bubble.zPosition = 24
-        bubble.setScale(0.3)
-        scene.addChild(bubble)
-        bubble.run(.sequence([.group([.scale(to: 1, duration: 0.18), .moveBy(x: 0, y: 6, duration: 0.18)]), .wait(forDuration: 1.1),
-                              .group([.fadeOut(withDuration: 0.3), .moveBy(x: 0, y: 8, duration: 0.3)]), .removeFromParent()]))
-    }
+    // MARK: Cœurs et « z »
 
     private func heart() {
         let h = Art.shape(Art.heart(4), Art.blush, Art.ink, 0.8)

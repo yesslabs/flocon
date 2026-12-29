@@ -90,7 +90,9 @@ Get-Content diag.txt
 $secret = $env:FLOCON_TEST
 Remove-Item Env:FLOCON_TEST -ErrorAction SilentlyContinue
 Remove-Item HKCU:\Software\Flocon -Recurse -ErrorAction SilentlyContinue
-Start-Process $exe
+New-Item HKCU:\Software\Flocon -Force | Out-Null
+Set-ItemProperty HKCU:\Software\Flocon chat 1 -Type DWord   # le chat doit partir avec la neige à la fin de l'essai
+Start-Process $exe -ArgumentList "--pilote"
 Start-Sleep 6
 Photo "0-cle-demandee"
 Verifie ([W.U]::FindWindow([IntPtr]::Zero, "Flocon") -ne [IntPtr]::Zero) "la fenêtre de clé de licence est ouverte"
@@ -106,10 +108,14 @@ Verifie ($essai -ne $null) "le bouton Tester la neige est présent"
 $essai.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Start-Sleep 12
 Photo "0b-essai-neige"
+Verifie ((Etat "essai").chat -eq "1") "le chat est là pendant l'essai"
 Verifie ((Element "L'essai est terminé") -eq $null) "pendant l'essai, pas de fenêtre de clé"
 Start-Sleep 25
 Photo "0c-essai-termine"
 Verifie ((Element "L'essai est terminé") -ne $null) "après 30 secondes, la fenêtre « L'essai est terminé » est revenue"
+$e = Etat "essai-termine"
+Verifie ($e.etat -eq "2" -and $e.chat -ne "1") "après l'essai, ni neige ni chat"
+Verifie ((Get-ItemProperty HKCU:\Software\Flocon).chat -eq 1) "le réglage du chat est gardé"
 Verifie ((Element "Tester la neige") -eq $null) "pas de second essai sans relancer Flocon"
 Stop-Process -Name Flocon -Force
 Start-Sleep 2
@@ -269,12 +275,12 @@ Verifie ($e.chat_sur -eq "-" -and [int]$e.chat_y -lt $sol - 150) "la souris soul
 Bouton 4
 Start-Sleep 2
 Verifie ((Etat "chat-lache").chat_sur -ne "-") "lâché, il retombe sur ses pattes"
-# trois clics : il ronronne, avec des cœurs, et dit « Rrrrr » au troisième
+# un clic : il ronronne, avec des cœurs
 Ordre ("pose 500 " + ($sol - 30))
 Start-Sleep 1
 $y = [int](Etat "chat-avant-clic").chat_y - 25
 Souris 500 $y; Start-Sleep -Milliseconds 150
-foreach ($i in 1..3) { Bouton 2; Bouton 4; if ($i -lt 3) { Start-Sleep 3; Ordre ("pose 500 " + ($sol - 30)); Start-Sleep 1 } }
+Bouton 2; Bouton 4; Start-Sleep -Milliseconds 500
 Photo "6n-chat-ronronne"
 Verifie ((Etat "chat-ronronne").chat_humeur -eq "Pet") "cliqué, il ronronne"
 Ordre "off"

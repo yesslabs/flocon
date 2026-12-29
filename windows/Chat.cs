@@ -81,7 +81,6 @@ sealed class Cat : IDisposable {
     Pt lastMouse, gaze; float still = 99, mouseSpeed;
     float cool, nextIdea = 2;                     // repos entre deux sauts vers le curseur ; prochaine envie quand il est seul
     float blink = 3, earTwitch = 4, scared, stroke;
-    int pets;
     Pt hand, grabStart; float handVel; bool pressing;
     readonly List<Trail> trail = new List<Trail>();
     float swing, swingVel, zzz, heartT;
@@ -89,9 +88,9 @@ sealed class Cat : IDisposable {
     readonly Pt[] tailPts = new Pt[9], scarfPts = new Pt[4];
     bool chained;
 
-    /// Petits signes au-dessus de sa tête : bulle « Rrrrr », cœurs, « z » du sommeil.
+    /// Petits signes au-dessus de sa tête : cœurs et « z » du sommeil.
     struct Sign { public int kind; public float x, y, age, drift; }
-    const int Purr = 0, Heart = 1, Snore = 2;
+    const int Heart = 0, Snore = 1;
     readonly List<Sign> signs = new List<Sign>();
 
     public Cat(Scene scene) { this.scene = scene; }
@@ -168,7 +167,7 @@ sealed class Cat : IDisposable {
     void Set(Mode m) {
         if (m == mode) return;
         mode = m; modeT = 0;
-        if (m == Mode.Pet) { heartT = 0; if (++pets % 3 == 0) Say(Purr, 0, 32 * Size, 0); }
+        if (m == Mode.Pet) heartT = 0;
     }
 
     /// Pose le chat sur son rebord ; faux s'il vient de le quitter.
@@ -468,7 +467,7 @@ sealed class Cat : IDisposable {
             if ((s.age += dt) > Life[s.kind]) signs.RemoveAt(i); else signs[i] = s;
         }
     }
-    static readonly float[] Life = { 1.58f, 1.1f, 2 };
+    static readonly float[] Life = { 1.1f, 2 };
 
     void Chain(Pt[] pts, Pt root, float[] rest, float seg, float sway, float rate, float stiff, float floor, float dt) {
         if (!chained) for (int i = 0; i < pts.Length; i++) pts[i] = root;
@@ -497,7 +496,7 @@ sealed class Cat : IDisposable {
     // Une petite image autour du chat, redessinée à chaque pas puis recopiée dans le calque
     const float Side = 140, Above = 165, Below = 120;
     public uint[] px; public int pw, ph, left, top;
-    GCHandle pin; Bitmap bmp; Graphics g; Font purr, snore;
+    GCHandle pin; Bitmap bmp; Graphics g; Font snore;
     float S;
 
     static Color Fade(Color c, float a) { return Color.FromArgb((int)(Clamp(a, 0, 1) * c.A), c); }
@@ -556,7 +555,6 @@ sealed class Cat : IDisposable {
             bmp = new Bitmap(pw, ph, pw * 4, PixelFormat.Format32bppPArgb, pin.AddrOfPinnedObject());
             g = Graphics.FromImage(bmp);
             g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.TextRenderingHint = TextRenderingHint.AntiAlias;
-            purr = new Font("Segoe UI", 11 * s, FontStyle.Bold, GraphicsUnit.Pixel);
             snore = new Font("Segoe UI", 10, FontStyle.Bold, GraphicsUnit.Pixel);
         }
         left = (int)Math.Floor((pos.x - Side) * s); top = (int)Math.Floor(H - (pos.y + Above) * s);
@@ -649,28 +647,18 @@ sealed class Cat : IDisposable {
             g.Restore(was);
             return;
         }
-        // du texte : dessiné dans le sens de l'écran, sinon il serait à l'envers
+        // une lettre : dessinée dans le sens de l'écran, sinon elle serait à l'envers
         var state = g.Save();
         g.ResetTransform();
-        if (n.kind == Snore) {
-            float u = a / 2, z = (0.9f + 0.54f * u) * s;
-            g.TranslateTransform((n.x + n.drift * u) * s - left, H - (n.y + 26 * u) * s - top); g.ScaleTransform(z, z);
-            using (var b = new SolidBrush(Fade(Rgb(0.5, 0.58, 0.86), 1 - (a - 1.2f) / 0.8f))) g.DrawString("z", snore, b, -5, -12);
-        } else {
-            float grow = Math.Min(1, a / 0.18f), fade = Clamp((a - 1.28f) / 0.3f, 0, 1), z = 0.3f + 0.7f * grow;
-            g.TranslateTransform(n.x * s - left, H - (n.y + 6 * grow + 8 * fade) * s - top); g.ScaleTransform(z, z);
-            float tw = g.MeasureString("Rrrrr", purr).Width, w = tw + 22 * s;
-            using (var p = Pill(-w / 2, -9 * s, w, 18 * s)) using (var b = new SolidBrush(Fade(Color.White, 1 - fade))) using (var pen = new Pen(Fade(Ink, 1 - fade), s)) { g.FillPath(b, p); g.DrawPath(pen, p); }
-            using (var b = new SolidBrush(Fade(Ink, 1 - fade))) g.DrawString("Rrrrr", purr, b, -w / 2 + 4 * s, -purr.GetHeight(g) / 2);
-            g.TranslateTransform(w / 2 - 12 * s, 0); g.ScaleTransform(s, -s);
-            Fill(HeartShape(4), Blush, 0.8f, 1 - fade);
-        }
+        float v = a / 2, big = (0.9f + 0.54f * v) * s;
+        g.TranslateTransform((n.x + n.drift * v) * s - left, H - (n.y + 26 * v) * s - top); g.ScaleTransform(big, big);
+        using (var b = new SolidBrush(Fade(Rgb(0.5, 0.58, 0.86), 1 - (a - 1.2f) / 0.8f))) g.DrawString("z", snore, b, -5, -12);
         g.Restore(state);
     }
 
     public void Dispose() {
         if (g == null) return;
-        g.Dispose(); bmp.Dispose(); purr.Dispose(); snore.Dispose(); pin.Free();
+        g.Dispose(); bmp.Dispose(); snore.Dispose(); pin.Free();
         g = null;
     }
 }
