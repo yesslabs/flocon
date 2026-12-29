@@ -125,7 +125,7 @@ final class Cat {
     private var phase: CGFloat = 0
     private var pose = Pose()
     private var squash: CGFloat = 0, stretch: CGFloat = 0, spin: CGFloat = 0, look: CGFloat = 0, shadowA: CGFloat = 0
-    private var jumpTo: CGPoint?, jumpLift: CGFloat = 40, crouchFor: CGFloat = 0.3, pounce = false, thrown = false
+    private var jumpTo: CGPoint?, jumpLift: CGFloat = 40, crouchFor: CGFloat = 0.3, pounce = false
     private var lastMouse = CGPoint.zero, still: CGFloat = 99, mouseSpeed: CGFloat = 0
     private var cool: CGFloat = 0                    // repos entre deux sauts vers le curseur
     private var nextIdea: CGFloat = 2                // prochaine envie quand on ne joue pas avec lui
@@ -136,7 +136,6 @@ final class Cat {
     private var trail: [(t: CGFloat, p: CGPoint)] = []
     private var swing: CGFloat = 0, swingVel: CGFloat = 0
     private var zzz: CGFloat = 0, heartT: CGFloat = 0
-    private var greeted = false
 
     init(scene: SnowScene) {
         self.scene = scene
@@ -270,7 +269,6 @@ final class Cat {
         var v = CGVector(dx: (hand.x - first.p.x) / span * 0.4, dy: (hand.y - first.p.y) / span * 0.4)
         let sp = hypot(v.dx, v.dy)
         if sp > 900 { v = CGVector(dx: v.dx * 900 / sp, dy: v.dy * 900 / sp) }
-        thrown = true
         vel = v
         set(.air)
     }
@@ -362,8 +360,6 @@ final class Cat {
         set(.stand)
         scene.catPrint(k, x - 8 * catSize)
         scene.catPrint(k, x + 8 * catSize)
-        if !greeted { greeted = true; say("Miaou !") } else if thrown && (impact > 900 || abs(vel.dx) > 500) { say("Mraou !") }
-        thrown = false
     }
 
     private func stepHeld(_ dt: CGFloat) {
@@ -387,7 +383,6 @@ final class Cat {
         // le chasse-neige arrive : il bondit par-dessus
         if on?.k == groundKey, let px = scene.catPlough, px > pos.x - 20, px - pos.x < 200, mode != .crouch {
             scared = 1.5
-            say("!")
             prepare(CGPoint(x: min(px + 110, W - 20), y: pos.y - sink), crouch: 0.06, lift: 110)
             return
         }
