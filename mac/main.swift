@@ -1499,12 +1499,13 @@ final class SnowScene: SKScene {
         // ne rien changer pendant un glisser-déposer d'une autre app
         if dragging == nil && NSEvent.pressedMouseButtons != 0 { return }
         // on ne capte les clics que sur un objet ou dans de la neige, là où une boule peut naître
-        let want = dragging != nil || items.contains { $0.hit(p) } || snowAt(p, minHeight: 3) != nil
+        let want = dragging != nil || catHeld || cat?.hit(p) == true || items.contains { $0.hit(p) } || snowAt(p, minHeight: 3) != nil
         if window.ignoresMouseEvents == want { window.ignoresMouseEvents = !want }
     }
 
     override func mouseDown(with event: NSEvent) {
         let p = event.location(in: self)
+        if let c = cat, c.hit(p) { catHeld = true; c.grab(p); return }
         var found = items.last { $0.hit(p) }
         if found == nil, snowAt(p, minHeight: 3) != nil {
             // clic dans la neige (sol, fenêtre ou Dock) : une petite boule naît, à faire rouler dedans pour la grossir
@@ -1526,12 +1527,14 @@ final class SnowScene: SKScene {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        if catHeld { cat?.drag(event.location(in: self)); return }
         dragging?.node.position = event.location(in: self)
     }
 
     override func mouseUp(with event: NSEvent) { releaseDrag() }
 
     func releaseDrag() {
+        if catHeld { catHeld = false; cat?.drop() }
         guard let it = dragging else { return }
         dragging = nil
         it.node.zPosition = 20
@@ -1608,6 +1611,119 @@ final class SnowScene: SKScene {
         }
     }
 
+    // MARK: Chat
+
+    var cat: Cat?
+    private var catHeld = false
+
+    func setCat(_ on: Bool) {
+        if on, cat == nil {
+            let c = Cat(scene: self)
+            cat = c
+            c.appear()
+        } else if !on, let c = cat {
+            if catHeld { catHeld = false }
+            cat = nil
+            c.vanish()
+        }
+    }
+
+    var catSurfaces: [Int: Surface] { surfaces }
+    var catPlough: CGFloat? { plough?.position.x }
+    var catSnowfall: CGFloat { bare ? 0 : CGFloat(flakes.count) / 900 }
+
+    /// Où poser les pattes sur le rebord `k` à l'abscisse `x` (là où il est affiché), et l'épaisseur de neige.
+    func catFloor(_ k: Int, _ x: CGFloat) -> (p: CGPoint, snow: CGFloat)? {
+        guard let s = surfaces[k], s.covers(x - 6), s.covers(x + 6) else { return nil }
+        guard let l = ledges[k], !l.h.isEmpty, l.bed.count == l.h.count else { return (CGPoint(x: x, y: s.y), 0) }
+        let c = column(s, x, l.h.count)
+        return (CGPoint(x: x + l.offset.dx, y: s.y + l.lift + l.offset.dy), max(0, l.bed[c] + l.h[c]))
+    }
+
+    /// Fenêtre secouée sous le chat : la vitesse de la secousse.
+    func catShaken(_ k: Int) -> CGVector? {
+        guard k >= 0, let l = ledges[k], l.lift > 2 || l.agitation > shaking else { return nil }
+        return l.trackVel
+    }
+
+    /// Le plus haut rebord traversé en tombant de `from` à `to`.
+    func catLanding(_ x: CGFloat, from: CGFloat, to: CGFloat) -> (k: Int, y: CGFloat)? {
+        var best: (k: Int, y: CGFloat)?
+        for (k, s) in surfaces where s.covers(x - 6) && s.covers(x + 6) && from >= s.y - 1 && to <= s.y && s.y > (best?.y ?? -.greatestFiniteMagnitude) {
+            best = (k, s.y)
+        }
+        return best
+    }
+
+    /// Filet de sécurité sous l'écran : le plus bas rebord à cette abscisse (le sol, ou le Dock au-dessus de son trou).
+    func catLowest(_ x: CGFloat) -> (k: Int, y: CGFloat)? {
+        surfaces.filter { $0.value.covers(x - 6) && $0.value.covers(x + 6) }.min { $0.value.y < $1.value.y }.map { ($0.key, $0.value.y) }
+    }
+
+    /// Le rebord le plus haut sous le point (`x`, `below`), sans descendre sous `minY`.
+    func catPerch(_ x: CGFloat, below: CGFloat, minY: CGFloat) -> (k: Int, y: CGFloat)? {
+        var best: (k: Int, y: CGFloat)?
+        for (k, s) in surfaces where s.covers(x - 10) && s.covers(x + 10) && s.y <= below && s.y >= minY && s.y > (best?.y ?? -.greatestFiniteMagnitude) {
+            best = (k, s.y)
+        }
+        return best
+    }
+
+    /// Où atterrir en sautant au-delà du bord `edge`, vers `dir`, depuis la hauteur `y`.
+    func catHop(beyond edge: CGFloat, dir: CGFloat, y: CGFloat) -> CGPoint? {
+        for step in stride(from: CGFloat(20), through: 220, by: 12) {
+            let x = edge + dir * step
+            guard x > 20, x < W - 20 else { return nil }
+            if let spot = catPerch(x, below: y + 130, minY: y - 700) { return CGPoint(x: x + dir * 10, y: spot.y) }
+        }
+        return nil
+    }
+
+    /// Un autre rebord pas trop loin, où aller faire un tour.
+    func catExplore(from p: CGPoint, not k: Int) -> CGPoint? {
+        var spots: [CGPoint] = []
+        for (key, s) in surfaces where key != k && abs(s.y - p.y) < 260 {
+            for (a, b) in s.visible where b - a > 60 {
+                let x = min(max(p.x, a + 30), b - 30)
+                if abs(x - p.x) < 420 { spots.append(CGPoint(x: x, y: s.y)) }
+            }
+        }
+        return spots.randomElement()
+    }
+
+    /// Empreinte de patte dans la neige du rebord `k`.
+    func catPrint(_ k: Int, _ x: CGFloat) {
+        guard let l = ledges[k], !l.h.isEmpty else { return }
+        let c = column(l.s, x, l.h.count)
+        guard l.h[c] > 1.2 else { return }
+        l.h[c] -= min(1.6, l.h[c] * 0.35)
+        dirty.insert(k)
+    }
+
+    func catFling(_ area: CGFloat, at p: CGPoint, v: CGVector) {
+        release(area, at: p, v: v, spread: CGSize(width: 14, height: 4), scatter: 0.8)
+    }
+
+    func catPuff(_ p: CGPoint, _ size: CGFloat) { puff(at: p, size: size, force: 0.6) }
+
+    /// Une boule de neige posée juste devant le chat : il la pousse.
+    func catBat(_ p: CGPoint, _ vx: CGFloat) -> Bool {
+        for it in items where it !== dragging && !it.isMan {
+            guard case .surface = it.rest, abs(it.x - p.x) < it.r + 6, abs(it.node.position.y - it.halfH - p.y) < 14 else { continue }
+            it.vx = vx
+            return true
+        }
+        return false
+    }
+
+    /// Abscisse de la boule posée la plus proche, au niveau du chat.
+    func catBall(near p: CGPoint) -> CGFloat? {
+        items.filter { b in
+            guard !b.isMan, b !== dragging, case .surface = b.rest else { return false }
+            return abs(b.node.position.y - b.halfH - p.y) < 20 && abs(b.x - p.x) < 300
+        }.min { abs($0.x - p.x) < abs($1.x - p.x) }?.x
+    }
+
     // MARK: Boucle
 
     override func update(_ currentTime: TimeInterval) {
@@ -1652,6 +1768,7 @@ final class SnowScene: SKScene {
             relax(k, l)
         }
         stepItems(dt)
+        cat?.step(dt, mouse: mouse)
         stepGrains(dt)
         stepMotes(dt)
         stepPlough(dt)
@@ -1720,7 +1837,8 @@ final class Settings: ObservableObject {
     @Published var enabled = true
     @Published var intensity = 0.6   // cadence de la neige, de 0 (quelques flocons) à 1 (tempête)
     @Published var atLogin = false
-    @Published var loginPending = false   // inscrit, mais macOS attend l'accord de l'utilisateur dans Réglages Système
+    @Published var loginPending = false
+    @Published var cat = false   // inscrit, mais macOS attend l'accord de l'utilisateur dans Réglages Système
 }
 
 /// Interrupteur dessiné à la main : dans un menu, celui du système reste gris même allumé (fenêtre jugée inactive).
@@ -1744,7 +1862,7 @@ struct SnowSwitch: ToggleStyle {
 struct MenuView: View {
     @ObservedObject var settings: Settings
     let setEnabled: (Bool) -> Void, setIntensity: (Double) -> Void, setLogin: (Bool) -> Void
-    let plough: () -> Void, about: () -> Void
+    let plough: () -> Void, about: () -> Void, setCat: (Bool) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -1772,6 +1890,11 @@ struct MenuView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                HStack(spacing: 10) {
+                    Label("Mon chat", systemImage: "cat.fill")
+                    Spacer()
+                    Toggle("Mon chat", isOn: Binding(get: { settings.cat }, set: setCat)).toggleStyle(SnowSwitch()).labelsHidden()
+                }
             }
             .disabled(!settings.enabled)
             .opacity(settings.enabled ? 1 : 0.45)
@@ -1851,6 +1974,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         views[2].presentScene(scene)
 
         settings.intensity = UserDefaults.standard.object(forKey: "cadence") as? Double ?? 0.6
+        settings.cat = UserDefaults.standard.bool(forKey: "chat")
         // un menu dont l'unique élément est le panneau : il s'accroche sous le flocon comme un menu ordinaire
         let host = NSHostingView(rootView: MenuView(
             settings: settings,
@@ -1874,7 +1998,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 }
             },
             plough: { [weak self] in self?.menu.cancelTracking(); self?.scene.sendPlough() },
-            about: { [weak self] in self?.menu.cancelTracking(); self?.showWelcome() }))
+            about: { [weak self] in self?.menu.cancelTracking(); self?.showWelcome() },
+            setCat: { [weak self] on in
+                guard let self else { return }
+                self.settings.cat = on
+                UserDefaults.standard.set(on, forKey: "chat")
+                self.scene.setCat(on)
+            }))
         let item = NSMenuItem()
         item.view = host
         menu.addItem(item)
@@ -2027,6 +2157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if revealed { panels[0].alphaValue = 1 }
             layout()
             scene.setFlakeCount(flakeCount)
+            if settings.cat { scene.setCat(true) }
             applyPause()
             for panel in panels { panel.orderFrontRegardless() }
             if !revealed {
@@ -2266,6 +2397,17 @@ if CommandLine.arguments.contains("--selftest") {
     precondition(Licence.limit(variants: "(1 ordinateur)") == 1 && Licence.limit(variants: "") == 1)
     precondition(Licence.seal("A", "m1") == Licence.seal("A", "m1") && Licence.seal("A", "m1") != Licence.seal("A", "m2"))
     precondition(Licence.machine != "inconnu")
+
+    // chat : le saut calculé culmine au-dessus des deux points et retombe sur sa cible
+    for (a, b) in [(CGPoint(x: 0, y: 0), CGPoint(x: 200, y: 150)), (CGPoint(x: 300, y: 400), CGPoint(x: 100, y: 20))] {
+        var p = a, v = leap(from: a, to: b, lift: 40, g: catGravity), top = a.y
+        while !(v.dy < 0 && p.y <= b.y) {
+            v.dy -= catGravity / 4000
+            p = CGPoint(x: p.x + v.dx / 4000, y: p.y + v.dy / 4000)
+            top = max(top, p.y)
+        }
+        precondition(abs(p.x - b.x) < 2 && top > max(a.y, b.y) + 35)
+    }
     print("selftest ok")
     exit(0)
 }

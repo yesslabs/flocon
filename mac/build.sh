@@ -9,7 +9,7 @@ TMP=$(mktemp -d)
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp AppIcon.icns "$APP/Contents/Resources/"
 for ARCH in arm64 x86_64; do
-	swiftc -O -target "$ARCH-apple-macos15.0" main.swift -o "$TMP/Flocon-$ARCH"
+	swiftc -O -target "$ARCH-apple-macos15.0" main.swift chat.swift -o "$TMP/Flocon-$ARCH"
 done
 lipo -create "$TMP/Flocon-arm64" "$TMP/Flocon-x86_64" -output "$APP/Contents/MacOS/Flocon"
 rm -rf "$TMP"
