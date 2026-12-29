@@ -67,6 +67,7 @@ sealed class Cat : IDisposable {
     Pt vel;
     bool on; IntPtr onKey; float onDx;            // posé sur ce rebord, à onDx de son bout gauche
     public string Support { get { return !on ? "-" : onKey == IntPtr.Zero ? "sol" : "fenetre"; } }
+    public string Mood { get { return mode.ToString(); } }
     public IntPtr? SupportKey { get { return on ? onKey : (IntPtr?)null; } }
     public bool Gone { get { return leaving > 0.25f; } }
     Walk seat;                                    // son rebord à l'image précédente

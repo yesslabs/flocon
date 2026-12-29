@@ -620,10 +620,10 @@ sealed unsafe class Scene {
             status = string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "etat={0} flocons={1} rebords={2} neige_sol={3:0} neige_fenetres={4:0} fond_ok={5} ecran={6}x{7} echelle={8:0.00} images_par_s={9:0}"
                 + " sol={10:0} boules={11} bonhommes={12} en_vol={13} chasse={14} creuse={15:0} clics={16}"
-                + " chat={17} chat_x={18:0} chat_y={19:0} chat_sur={20}",
+                + " chat={17} chat_x={18:0} chat_y={19:0} chat_sur={20} chat_humeur={21}",
                 state, flakes.Length, ledges.Count, ground.Total(), win, Desk.backOk ? 1 : 0, W, H, s, fps,
                 ground.y, items.Count - men, men, grains.Count, plough ? 1 : 0, carved, front.Solid ? 1 : 0,
-                cat != null ? 1 : 0, cat != null ? cat.pos.x * s : 0, cat != null ? H - cat.pos.y * s : 0, cat != null ? cat.Support : "-");
+                cat != null ? 1 : 0, cat != null ? cat.pos.x * s : 0, cat != null ? H - cat.pos.y * s : 0, cat != null ? cat.Support : "-", cat != null ? cat.Mood : "-");
         }
     }
 
@@ -1717,6 +1717,8 @@ static class App {
             land();
             desk.Pretend(new Rectangle(200, 400, 600, 200));
             check(run(60).TrueForAll(p => p.x == 500 && p.y == 400));                        // élargie : il reste en place
+            for (int i = 0; i < 3; i++) { kit.Grab(kit.pos); run(6); kit.Drop(); run(30); check(kit.Mood == "Pet"); run(150); }   // cliqué : il ronronne
+            kit.Grab(kit.pos); kit.Drop(); run(20);
             kit.Render(1.5f, 1200);                                                          // et il se dessine
             check(Array.Exists(kit.px, c => c >> 24 == 255));
             kit.Dispose();

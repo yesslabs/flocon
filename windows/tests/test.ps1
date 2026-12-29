@@ -269,10 +269,14 @@ Verifie ($e.chat_sur -eq "-" -and [int]$e.chat_y -lt $sol - 150) "la souris soul
 Bouton 4
 Start-Sleep 2
 Verifie ((Etat "chat-lache").chat_sur -ne "-") "lâché, il retombe sur ses pattes"
-# un clic : il ronronne
-$e = Etat "chat-avant-clic"
-Souris ([int]$e.chat_x) ([int]$e.chat_y - 25); Start-Sleep -Milliseconds 200; Bouton 2; Bouton 4
+# trois clics : il ronronne, avec des cœurs, et dit « Rrrrr » au troisième
+Ordre ("pose 500 " + ($sol - 30))
+Start-Sleep 1
+$y = [int](Etat "chat-avant-clic").chat_y - 25
+Souris 500 $y; Start-Sleep -Milliseconds 150
+foreach ($i in 1..3) { Bouton 2; Bouton 4; if ($i -lt 3) { Start-Sleep 3; Ordre ("pose 500 " + ($sol - 30)); Start-Sleep 1 } }
 Photo "6n-chat-ronronne"
+Verifie ((Etat "chat-ronronne").chat_humeur -eq "Pet") "cliqué, il ronronne"
 Ordre "off"
 Start-Sleep 2
 $e = Etat "chat-seul"
