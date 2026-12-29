@@ -1422,7 +1422,7 @@ static class Licence {
 // MARK: L'application : icône près de l'horloge, réglages, démarrage
 
 static class App {
-    public const string Version = "1.2";
+    public const string Version = "1.3";
     public static volatile bool enabled = true, locked, quit;
     public static volatile bool ploughAsked;   // le menu demande le chasse-neige ; la scène le fait partir
     public static volatile bool fillAsked;     // tests automatiques seulement

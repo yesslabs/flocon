@@ -1,5 +1,5 @@
 FLOCON — il neige sur votre Mac
-Version 1.2 · macOS 15 ou plus récent · Mac à puce Apple ou Intel
+Version 1.3 · macOS 15 ou plus récent · Mac à puce Apple ou Intel
 
 
 INSTALLATION (2 minutes)
@@ -37,6 +37,7 @@ en haut à droite de l'écran (le flocon). Cliquez dessus pour :
  · activer ou couper la neige ;
  · régler la cadence de la neige avec le curseur ;
  · envoyer le chasse-neige ;
+ · faire venir le chat (« Mon chat »), même sans la neige ;
  · ouvrir Flocon au démarrage du Mac ;
  · revoir la présentation ou quitter.
 
@@ -45,6 +46,13 @@ en haut à droite de l'écran (le flocon). Cliquez dessus pour :
  · secouez une fenêtre pour faire tomber sa neige ;
  · cliquez dans la neige pour former une boule, faites-la rouler pour
    la grossir, lancez-la ; trois boules empilées font un bonhomme.
+
+Avec « Mon chat » :
+ · promenez le curseur près de lui : il le suit et bondit dessus ;
+ · arrêtez le curseur au-dessus d'une fenêtre : il saute dessus ;
+ · caressez-le ou cliquez dessus : il ronronne ;
+ · attrapez-le avec la souris, puis lâchez-le ou lancez-le ;
+ · laissez-le tranquille : il se promène, se lave, puis s'endort.
 
 
 OUVRIR AU DÉMARRAGE
