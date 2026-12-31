@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 APP=Flocon.app
-VERSION=1.3
+VERSION=1.4
 TMP=$(mktemp -d)
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp AppIcon.icns "$APP/Contents/Resources/"
@@ -20,6 +20,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
 	<key>CFBundleIdentifier</key><string>app.flocon.mac</string>
 	<key>CFBundleName</key><string>Flocon</string>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleExecutable</key><string>Flocon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>

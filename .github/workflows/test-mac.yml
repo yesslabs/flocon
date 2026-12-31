@@ -36,7 +36,7 @@ jobs:
           open /Applications/Flocon.app --args --pilote
           # le Mac Intel de GitHub met parfois plus de 8 s à ouvrir la fenêtre : on l'attend (45 s au plus)
           for i in $(seq 45); do osascript -e 'tell application "System Events" to get window 1 of process "Flocon"' >/dev/null 2>&1 && break; sleep 1; done
-          osascript -e 'tell application "System Events" to click button "Tester la neige" of window 1 of process "Flocon"'
+          osascript -e 'tell application "System Events" to click button "Try the snow" of window 1 of process "Flocon"'
           sleep 12
           pgrep -x Flocon
           screencapture -x shots/0b-essai-neige.png
@@ -46,13 +46,13 @@ jobs:
           pgrep -x Flocon
           screencapture -x shots/0c-essai-termine.png
           textes | tee textes.txt
-          grep -q "essai est termin" textes.txt
+          grep -q "trial is over" textes.txt
           avant=$(wc -c < "$releve"); sleep 2
           test "$avant" -eq "$(wc -c < "$releve")"   # le chat est parti : sa position n'est plus relevée
           test "$(defaults read app.flocon.mac chat)" = 1   # mais son réglage est gardé
           defaults write app.flocon.mac chat -bool false
           # pas de second essai sans relancer Flocon (« ! commande » ne ferait pas échouer l'étape)
-          if osascript -e 'tell application "System Events" to get button "Tester la neige" of window 1 of process "Flocon"'; then exit 1; fi
+          if osascript -e 'tell application "System Events" to get button "Try the snow" of window 1 of process "Flocon"'; then exit 1; fi
           pkill -x Flocon
           sleep 2
       - name: Passe-droit des tests (ils n'ont pas de clé)

@@ -9,6 +9,13 @@ import SwiftUI
 // neige qui glisse et se décroche des fenêtres, angle de repos, mottes et poudreuse) viennent de l'étude de
 // Snowhush de Mykhailo Bezruchko (https://github.com/mbezruchko/Snowhush), sans reprise de son code.
 
+// MARK: - Langue
+
+/// Français si le Mac (ou Flocon seul, dans Réglages Système › Langue et région › Applications) est en français, sinon
+/// anglais. macOS choisit parmi CFBundleLocalizations (build.sh).
+enum Lang { static let french = Bundle.main.preferredLocalizations.first?.hasPrefix("fr") ?? false }
+func tr(_ fr: String, _ en: String) -> String { Lang.french ? fr : en }
+
 // MARK: - Géométrie
 
 /// Retire de [a, b] les intervalles `cuts` ; renvoie les morceaux restants d'au moins 8 pt.
@@ -1825,19 +1832,19 @@ struct WelcomeView: View {
     @State private var page = 0
     @State private var atLogin = true
     private let features: [(symbol: String, title: String, text: String)] = [
-        ("snowflake", "Il neige sur votre bureau", "Les flocons tombent derrière vos fenêtres, portés par le vent, sans jamais gêner votre travail."),
-        ("macwindow", "La neige se pose partout", "Elle s'accumule sur vos fenêtres, vos widgets, le Dock et le bas de l'écran."),
-        ("hand.draw", "Elle réagit à vos gestes", "Balayez-la avec le curseur, secouez une fenêtre pour la faire tomber, rétrécissez-la et la neige bascule dans le vide."),
-        ("circle.circle", "Boules et bonhomme de neige", "Cliquez dans la neige pour former une boule, faites-la rouler pour la grossir, lancez-la. Trois boules empilées deviennent un bonhomme."),
-        ("truck.box", "Le chasse-neige", "Trop de neige ? Envoyez le chasse-neige : il traverse l'écran et dégage le sol."),
-        ("moon.zzz", "Discret", "Flocon se met en pause quand l'écran dort ou se verrouille, et la neige s'évapore quand vous le désactivez."),
+        ("snowflake", tr("Il neige sur votre bureau", "It's snowing on your desktop"), tr("Les flocons tombent derrière vos fenêtres, portés par le vent, sans jamais gêner votre travail.", "Snowflakes fall behind your windows, carried by the wind, and never get in the way of your work.")),
+        ("macwindow", tr("La neige se pose partout", "Snow settles everywhere"), tr("Elle s'accumule sur vos fenêtres, vos widgets, le Dock et le bas de l'écran.", "It piles up on your windows, your widgets, the Dock and the bottom of the screen.")),
+        ("hand.draw", tr("Elle réagit à vos gestes", "It reacts to you"), tr("Balayez-la avec le curseur, secouez une fenêtre pour la faire tomber, rétrécissez-la et la neige bascule dans le vide.", "Sweep it with your cursor, shake a window to knock it off, or shrink the window and watch the snow tumble.")),
+        ("circle.circle", tr("Boules et bonhomme de neige", "Snowballs and snowmen"), tr("Cliquez dans la neige pour former une boule, faites-la rouler pour la grossir, lancez-la. Trois boules empilées deviennent un bonhomme.", "Click in the snow to make a ball, roll it to make it bigger, then throw it. Stack three balls and you get a snowman.")),
+        ("truck.box", tr("Le chasse-neige", "The snowplow"), tr("Trop de neige ? Envoyez le chasse-neige : il traverse l'écran et dégage le sol.", "Too much snow? Send the snowplow: it crosses the screen and clears the ground.")),
+        ("moon.zzz", tr("Discret", "Discreet"), tr("Flocon se met en pause quand l'écran dort ou se verrouille, et la neige s'évapore quand vous le désactivez.", "Flocon pauses when your screen sleeps or locks, and the snow evaporates when you turn it off.")),
     ]
 
     var body: some View {
         VStack(spacing: 18) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
             if page == 0 {
-                Text("Bienvenue dans Flocon").font(.largeTitle.bold())
+                Text(tr("Bienvenue dans Flocon", "Welcome to Flocon")).font(.largeTitle.bold())
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(features, id: \.title) { f in
                         HStack(alignment: .top, spacing: 14) {
@@ -1850,13 +1857,13 @@ struct WelcomeView: View {
                     }
                 }
                 .padding(.vertical, 6)
-                Button("Continuer") { page = 1 }.keyboardShortcut(.defaultAction).controlSize(.large)
+                Button(tr("Continuer", "Continue")) { page = 1 }.keyboardShortcut(.defaultAction).controlSize(.large)
             } else {
-                Text("Flocon se range dans la barre des menus").font(.title.bold()).multilineTextAlignment(.center)
-                Text("Pas d'icône dans le Dock ni de fenêtre ouverte : juste un flocon ❄ en haut à droite de l'écran. Cliquez dessus pour choisir Neige ou Forte neige, envoyer le chasse-neige, désactiver Flocon ou le quitter.")
+                Text(tr("Flocon se range dans la barre des menus", "Flocon lives in the menu bar")).font(.title.bold()).multilineTextAlignment(.center)
+                Text(tr("Pas d'icône dans le Dock ni de fenêtre ouverte : juste un flocon ❄ en haut à droite de l'écran. Cliquez dessus pour choisir Neige ou Forte neige, envoyer le chasse-neige, désactiver Flocon ou le quitter.", "No Dock icon, no open window: just a snowflake ❄ at the top right of your screen. Click it to turn the snow on or off, set how hard it snows, send the snowplow or quit Flocon."))
                     .foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Toggle("Ouvrir Flocon au démarrage du Mac", isOn: $atLogin).padding(.vertical, 6)
-                Button("Ajouter à la barre des menus") { done(atLogin) }.keyboardShortcut(.defaultAction).controlSize(.large)
+                Toggle(tr("Ouvrir Flocon au démarrage du Mac", "Open Flocon when your Mac starts"), isOn: $atLogin).padding(.vertical, 6)
+                Button(tr("Ajouter à la barre des menus", "Add to the menu bar")) { done(atLogin) }.keyboardShortcut(.defaultAction).controlSize(.large)
             }
         }
         .padding(32)
@@ -1885,7 +1892,7 @@ struct SnowSwitch: ToggleStyle {
             .contentShape(Capsule())
             .onTapGesture { configuration.isOn.toggle() }
             .accessibilityAddTraits(.isButton)
-            .accessibilityValue(configuration.isOn ? "activé" : "désactivé")
+            .accessibilityValue(configuration.isOn ? tr("activé", "on") : tr("désactivé", "off"))
     }
 }
 
@@ -1900,21 +1907,21 @@ struct MenuView: View {
             HStack(spacing: 10) {
                 Text("Flocon").font(.headline)
                 Spacer()
-                Toggle("Neige", isOn: Binding(get: { settings.enabled }, set: setEnabled)).toggleStyle(SnowSwitch()).labelsHidden()
+                Toggle(tr("Neige", "Snow"), isOn: Binding(get: { settings.enabled }, set: setEnabled)).toggleStyle(SnowSwitch()).labelsHidden()
             }
             Group {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Cadence de la neige").font(.caption).foregroundStyle(.secondary)
+                    Text(tr("Cadence de la neige", "Snowfall")).font(.caption).foregroundStyle(.secondary)
                     HStack(spacing: 8) {
                         Image(systemName: "snowflake").font(.caption2).foregroundStyle(.secondary)
                         Slider(value: Binding(get: { settings.intensity }, set: setIntensity), in: 0...1)
-                            .accessibilityLabel("Cadence de la neige")
+                            .accessibilityLabel(tr("Cadence de la neige", "Snowfall"))
                         Image(systemName: "snowflake").font(.title3).foregroundStyle(.blue)
                     }
                 }
                 Button(action: plough) {
                     // fond peint à la main : dans un menu, le bouton coloré du système vire au gris
-                    Label("Envoyer le chasse-neige", systemImage: "truck.box.fill")
+                    Label(tr("Envoyer le chasse-neige", "Send the snowplow"), systemImage: "truck.box.fill")
                         .font(.body.weight(.medium)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
                         .background(Color(red: 0.96, green: 0.6, blue: 0.2), in: Capsule())
@@ -1925,20 +1932,20 @@ struct MenuView: View {
             .disabled(!settings.enabled)
             .opacity(settings.enabled ? 1 : 0.45)
             HStack(spacing: 10) {
-                Label("Mon chat", systemImage: "cat.fill")
+                Label(tr("Mon chat", "My cat"), systemImage: "cat.fill")
                 Spacer()
-                Toggle("Mon chat", isOn: Binding(get: { settings.cat }, set: setCat)).toggleStyle(SnowSwitch()).labelsHidden()
+                Toggle(tr("Mon chat", "My cat"), isOn: Binding(get: { settings.cat }, set: setCat)).toggleStyle(SnowSwitch()).labelsHidden()
             }
             Divider()
-            Toggle("Ouvrir au démarrage du Mac", isOn: Binding(get: { settings.atLogin }, set: setLogin))
+            Toggle(tr("Ouvrir au démarrage du Mac", "Open when your Mac starts"), isOn: Binding(get: { settings.atLogin }, set: setLogin))
             if settings.loginPending {
-                Text("macOS attend votre accord : activez Flocon dans Réglages Système › Général › Ouverture.")
+                Text(tr("macOS attend votre accord : activez Flocon dans Réglages Système › Général › Ouverture.", "macOS is waiting for your approval: turn on Flocon in System Settings › General › Login Items."))
                     .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Button("Présentation…", action: about)
+                Button(tr("Présentation…", "Welcome tour…"), action: about)
                 Spacer()
-                Button("Quitter Flocon") { NSApp.terminate(nil) }
+                Button(tr("Quitter Flocon", "Quit Flocon")) { NSApp.terminate(nil) }
             }
             .buttonStyle(.borderless)
             Text("Flocon \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
@@ -1983,9 +1990,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if Bundle.main.bundlePath.contains("/AppTranslocation/") {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Déplacez Flocon dans le dossier Applications"
-            alert.informativeText = "Glissez Flocon dans votre dossier Applications, puis ouvrez-le depuis là."
-            alert.addButton(withTitle: "Quitter")
+            alert.messageText = tr("Déplacez Flocon dans le dossier Applications", "Move Flocon to your Applications folder")
+            alert.informativeText = tr("Glissez Flocon dans votre dossier Applications, puis ouvrez-le depuis là.", "Drag Flocon to your Applications folder, then open it from there.")
+            alert.addButton(withTitle: tr("Quitter", "Quit"))
             alert.runModal()
             NSApp.terminate(nil)
             return
@@ -2310,7 +2317,7 @@ enum Licence {
 
     static func sha(_ s: String) -> String { SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined() }
 
-    static func limit(variants: String) -> Int { variants.contains("3 ordinateurs") ? 3 : 1 }
+    static func limit(variants: String) -> Int { variants.contains("3 ordinateurs") || variants.contains("3 computers") ? 3 : 1 }
 
     static func seal(_ key: String, _ machine: String) -> String { sha("flocon|\(key)|\(machine)") }
 
@@ -2352,19 +2359,19 @@ enum Licence {
             let purchase = json["purchase"] as? [String: Any] ?? [:]
             if purchase["refunded"] as? Bool == true || purchase["chargebacked"] as? Bool == true
                 || purchase["disputed"] as? Bool == true {
-                return .refused("Cet achat a été remboursé : la clé n'est plus valable.")
+                return .refused(tr("Cet achat a été remboursé : la clé n'est plus valable.", "This purchase was refunded, so the key is no longer valid."))
             }
             let max = limit(variants: purchase["variants"] as? String ?? "")
             if json["uses"] as? Int ?? 0 >= max {
                 return .refused(max == 1
-                    ? "Cette clé est déjà utilisée sur un autre ordinateur. Pour plusieurs ordinateurs, choisissez l'offre « 3 ordinateurs » sur www.flocon.be. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com."
-                    : "Cette clé est déjà utilisée sur 3 ordinateurs. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.")
+                    ? tr("Cette clé est déjà utilisée sur un autre ordinateur. Pour plusieurs ordinateurs, choisissez l'offre « 3 ordinateurs » sur www.flocon.be. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.", "This key is already in use on another computer. To use several computers, choose the 3-computer option at www.flocon.be. Changed computers? Write to flocon.app@gmail.com.")
+                    : tr("Cette clé est déjà utilisée sur 3 ordinateurs. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.", "This key is already in use on 3 computers. Changed computers? Write to flocon.app@gmail.com."))
             }
             let second = ask(product, key, increment: true)
             if second.offline { return .offline }
-            return second.json?["success"] as? Bool == true ? .ok : .refused("Gumroad a refusé la clé. Réessayez dans un instant.")
+            return second.json?["success"] as? Bool == true ? .ok : .refused(tr("Gumroad a refusé la clé. Réessayez dans un instant.", "Gumroad rejected the key. Try again in a moment."))
         }
-        return .refused("Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.")
+        return .refused(tr("Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.", "This key doesn't exist. Copy it exactly as it appears in your receipt email."))
     }
 
     /// Champ de la clé qui comprend lui-même ⌘V, ⌘C, ⌘X et ⌘A, en plus du menu Édition ajouté à la main.
@@ -2403,44 +2410,45 @@ enum Licence {
         let defaults = UserDefaults.standard
         if let key = defaults.string(forKey: "licence"), defaults.string(forKey: "sceau") == seal(key, machine) { return .licensed }
         NSApp.activate(ignoringOtherApps: true)   // la fin de l'essai arrive pendant qu'on est dans une autre app
-        let whereKey = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad."
-        var message = afterTrial ? "Achetez Flocon pour garder la neige, puis entrez votre clé. " + whereKey
-            : whereKey + " Pas encore de clé ? Testez la neige gratuitement."
+        let whereKey = tr("Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad.", "You'll find it in your Flocon receipt email and on your Gumroad download page.")
+        var message = afterTrial ? tr("Achetez Flocon pour garder la neige, puis entrez votre clé. ", "Buy Flocon to keep the snow, then enter your key. ") + whereKey
+            : whereKey + tr(" Pas encore de clé ? Testez la neige gratuitement.", " No key yet? Try the snow for free.")
         let field = KeyField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
         field.placeholderString = "XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX"
         // Sans menu Édition, ⌘V ne colle rien dans une app sans Dock (KeyField le gère aussi, par sécurité).
-        let edit = NSMenu(title: "Édition")
-        edit.addItem(withTitle: "Couper", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Copier", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Coller", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Tout sélectionner", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let edit = NSMenu(title: tr("Édition", "Edit"))
+        edit.addItem(withTitle: tr("Couper", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: tr("Copier", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: tr("Coller", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: tr("Tout sélectionner", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         let editItem = NSMenuItem()
         editItem.submenu = edit
         NSApp.mainMenu = NSMenu()
         NSApp.mainMenu?.addItem(editItem)
+        let test = tr("Tester la neige", "Try the snow"), buy = tr("Acheter Flocon", "Buy Flocon"), quit = tr("Quitter", "Quit")
         while true {
             let alert = NSAlert()
-            alert.messageText = afterTrial ? "L'essai est terminé" : "Entrez votre clé de licence"
+            alert.messageText = afterTrial ? tr("L'essai est terminé", "The trial is over") : tr("Entrez votre clé de licence", "Enter your license key")
             alert.informativeText = message
             alert.accessoryView = field
-            alert.addButton(withTitle: "Activer")
+            alert.addButton(withTitle: tr("Activer", "Activate"))
             if !afterTrial {   // même orange que le bouton du chasse-neige
-                alert.addButton(withTitle: "Tester la neige")
+                alert.addButton(withTitle: test)
             }
-            alert.addButton(withTitle: "Acheter Flocon")
-            alert.addButton(withTitle: "Quitter")
+            alert.addButton(withTitle: buy)
+            alert.addButton(withTitle: quit)
             alert.window.initialFirstResponder = field
             alert.layout()
-            if let test = alert.buttons.first(where: { $0.title == "Tester la neige" }) { paintOrange(test) }
+            if let button = alert.buttons.first(where: { $0.title == test }) { paintOrange(button) }
             let index = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
             switch alert.buttons[index].title {
-            case "Quitter": return .quit
-            case "Tester la neige": return .trial
-            case "Acheter Flocon": NSWorkspace.shared.open(URL(string: "https://www.flocon.be")!); continue
+            case quit: return .quit
+            case test: return .trial
+            case buy: NSWorkspace.shared.open(URL(string: "https://www.flocon.be")!); continue
             default: break
             }
             let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-            if key.isEmpty { message = "Collez votre clé dans le champ, puis cliquez sur Activer."; continue }
+            if key.isEmpty { message = tr("Collez votre clé dans le champ, puis cliquez sur Activer.", "Paste your key into the field, then click Activate."); continue }
             switch activate(key) {
             case .ok:
                 defaults.set(key, forKey: "licence")
@@ -2448,7 +2456,7 @@ enum Licence {
                 defaults.set(1, forKey: "mode")   // un essai fini a pu laisser la neige désactivée
                 return .licensed
             case .refused(let why): message = why
-            case .offline: message = "Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez."
+            case .offline: message = tr("Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez.", "Can't reach Gumroad. Check your internet connection, then try again.")
             }
         }
     }
@@ -2462,6 +2470,7 @@ if CommandLine.arguments.contains("--diag") {
     #else
     let chip = "Intel"
     #endif
+    print("langue :", tr("français", "anglais"))
     print("macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion), \(chip)")
     _ = NSApplication.shared   // ouvre la connexion au serveur de fenêtres
     for name in ["SLSMainConnectionID", "SLSGetDockRectWithReason", "SLSGetWindowBounds", "SLSMoveWindow"] {
@@ -2496,7 +2505,7 @@ if CommandLine.arguments.contains("--selftest") {
     precondition(l.h == [0, 5, 5, 5, 5, 5, 0] && abs(l.slide - 1) < 1e-9)
 
     // licence : offre lue dans la réponse de Gumroad, sceau propre à chaque ordinateur
-    precondition(Licence.limit(variants: "(3 ordinateurs)") == 3)
+    precondition(Licence.limit(variants: "(3 ordinateurs)") == 3 && Licence.limit(variants: "(3 computers)") == 3)
     precondition(Licence.limit(variants: "(1 ordinateur)") == 1 && Licence.limit(variants: "") == 1)
     precondition(Licence.seal("A", "m1") == Licence.seal("A", "m1") && Licence.seal("A", "m1") != Licence.seal("A", "m2"))
     precondition(Licence.machine != "inconnu")
