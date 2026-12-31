@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prépare les fichiers à vendre (l'app + la notice) :
+# Prépare les fichiers à vendre (l'app + la notice en français et en anglais) :
 #   ../dist/Flocon-Mac-<version>.dmg : fenêtre « glissez Flocon dans Applications »
 #   ../dist/Flocon-Mac-<version>.zip : même contenu, pour les liens du mail Brevo
 # Usage : ./package.sh
@@ -11,7 +11,7 @@ STAGE="../dist/Flocon $VERSION"
 rm -rf "$STAGE" ../dist/Flocon-Mac-*.zip ../dist/Flocon-Mac-*.dmg
 mkdir -p "$STAGE"
 cp -R Flocon.app "$STAGE/"
-cp LISEZ-MOI.txt "$STAGE/"
+cp LISEZ-MOI.txt README.txt "$STAGE/"
 # ditto, et non « Compresser » du Finder ni zip : il conserve la signature et les attributs de l'app
 ditto -c -k --keepParent "$STAGE" "../dist/Flocon-Mac-$VERSION.zip"
 

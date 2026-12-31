@@ -103,20 +103,20 @@ function Element($nom) {
     $c = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, $nom)
     [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Descendants, $c)
 }
-$essai = Element "Tester la neige"
+$essai = Element "Try the snow"
 Verifie ($essai -ne $null) "le bouton Tester la neige est présent"
 $essai.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 Start-Sleep 12
 Photo "0b-essai-neige"
 Verifie ((Etat "essai").chat -eq "1") "le chat est là pendant l'essai"
-Verifie ((Element "L'essai est terminé") -eq $null) "pendant l'essai, pas de fenêtre de clé"
+Verifie ((Element "The trial is over") -eq $null) "pendant l'essai, pas de fenêtre de clé"
 Start-Sleep 25
 Photo "0c-essai-termine"
-Verifie ((Element "L'essai est terminé") -ne $null) "après 30 secondes, la fenêtre « L'essai est terminé » est revenue"
+Verifie ((Element "The trial is over") -ne $null) "après 30 secondes, la fenêtre « L'essai est terminé » est revenue"
 $e = Etat "essai-termine"
 Verifie ($e.etat -eq "2" -and $e.chat -ne "1") "après l'essai, ni neige ni chat"
 Verifie ((Get-ItemProperty HKCU:\Software\Flocon).chat -eq 1) "le réglage du chat est gardé"
-Verifie ((Element "Tester la neige") -eq $null) "pas de second essai sans relancer Flocon"
+Verifie ((Element "Try the snow") -eq $null) "pas de second essai sans relancer Flocon"
 Stop-Process -Name Flocon -Force
 Start-Sleep 2
 $env:FLOCON_TEST = $secret
@@ -126,7 +126,7 @@ Remove-Item HKCU:\Software\Flocon -Recurse -ErrorAction SilentlyContinue
 Start-Process $exe
 Start-Sleep 8
 Photo "1-accueil"
-$w = [W.U]::FindWindow([IntPtr]::Zero, "Bienvenue dans Flocon")
+$w = [W.U]::FindWindow([IntPtr]::Zero, "Welcome to Flocon")
 Verifie ($w -ne [IntPtr]::Zero) "la fenêtre de présentation est ouverte"
 [W.U]::SetForegroundWindow($w) | Out-Null
 [Windows.Forms.SendKeys]::SendWait("{ENTER}")
@@ -134,6 +134,14 @@ Start-Sleep 2
 Photo "1b-accueil-suite"
 Stop-Process -Name Flocon -Force
 Start-Sleep 2
+Remove-Item HKCU:\Software\Flocon -Recurse -ErrorAction SilentlyContinue
+Start-Process $exe -ArgumentList "--langue", "fr"
+Start-Sleep 8
+Photo "1c-accueil-francais"
+Verifie ([W.U]::FindWindow([IntPtr]::Zero, "Bienvenue dans Flocon") -ne [IntPtr]::Zero) "la présentation existe aussi en français"
+Stop-Process -Name Flocon -Force
+Start-Sleep 2
+Remove-Item HKCU:\Software\Flocon -Recurse -ErrorAction SilentlyContinue
 
 # 3. lancement normal, cadence au maximum, avec une fenêtre ouverte
 New-Item HKCU:\Software\Flocon -Force | Out-Null

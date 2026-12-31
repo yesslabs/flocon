@@ -1,5 +1,5 @@
 FLOCON — il neige sur votre Mac
-Version 1.3 · macOS 15 ou plus récent · Mac à puce Apple ou Intel
+Version 1.4 · macOS 15 ou plus récent · Mac à puce Apple ou Intel
 
 
 INSTALLATION (2 minutes)

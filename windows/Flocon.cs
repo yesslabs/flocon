@@ -12,6 +12,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -22,6 +23,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using static Lang;
 
 [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
 [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
@@ -1294,6 +1296,14 @@ sealed unsafe class Scene {
     }
 }
 
+// MARK: Langue
+
+/// Français si Windows est en français, sinon anglais. « --langue fr » ou « --langue en » l'impose (essais).
+static class Lang {
+    public static bool French = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
+    public static string Tr(string fr, string en) { return French ? fr : en; }
+}
+
 // MARK: Licence
 
 // Clé de licence Gumroad, vérifiée une seule fois par ordinateur. L'offre « 3 ordinateurs » autorise 3 activations,
@@ -1312,7 +1322,7 @@ static class Licence {
         }
     }
     public static string Seal(string key, string machine) { return Sha("flocon|" + key + "|" + machine); }
-    public static int Limit(string json) { return Regex.IsMatch(json, "\"variants\"\\s*:\\s*\"[^\"]*3 ordinateurs") ? 3 : 1; }
+    public static int Limit(string json) { return Regex.IsMatch(json, "\"variants\"\\s*:\\s*\"[^\"]*3 (ordinateurs|computers)") ? 3 : 1; }
     static bool Flag(string json, string name) { return Regex.IsMatch(json, "\"" + name + "\"\\s*:\\s*true"); }
 
     public static string Machine() {
@@ -1340,21 +1350,21 @@ static class Licence {
     static string Activate(string key) {
         foreach (var product in Products) {
             var json = Ask(product, key, false);
-            if (json == null) return "Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez.";
+            if (json == null) return Tr("Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez.", "Can't reach Gumroad. Check your internet connection, then try again.");
             if (!Flag(json, "success")) continue;
             if (Flag(json, "refunded") || Flag(json, "chargebacked") || Flag(json, "disputed"))
-                return "Cet achat a été remboursé : la clé n'est plus valable.";
+                return Tr("Cet achat a été remboursé : la clé n'est plus valable.", "This purchase was refunded, so the key is no longer valid.");
             int max = Limit(json);
             var uses = Regex.Match(json, "\"uses\"\\s*:\\s*(\\d+)");
             if (uses.Success && int.Parse(uses.Groups[1].Value) >= max)
                 return max == 1
-                    ? "Cette clé est déjà utilisée sur un autre ordinateur. Pour plusieurs ordinateurs, choisissez l'offre « 3 ordinateurs » sur www.flocon.be. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com."
-                    : "Cette clé est déjà utilisée sur 3 ordinateurs. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.";
+                    ? Tr("Cette clé est déjà utilisée sur un autre ordinateur. Pour plusieurs ordinateurs, choisissez l'offre « 3 ordinateurs » sur www.flocon.be. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.", "This key is already in use on another computer. To use several computers, choose the 3-computer option at www.flocon.be. Changed computers? Write to flocon.app@gmail.com.")
+                    : Tr("Cette clé est déjà utilisée sur 3 ordinateurs. Vous avez changé d'ordinateur ? Écrivez à flocon.app@gmail.com.", "This key is already in use on 3 computers. Changed computers? Write to flocon.app@gmail.com.");
             json = Ask(product, key, true);
-            if (json == null) return "Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez.";
-            return Flag(json, "success") ? null : "Gumroad a refusé la clé. Réessayez dans un instant.";
+            if (json == null) return Tr("Impossible de joindre Gumroad. Vérifiez votre connexion internet, puis réessayez.", "Can't reach Gumroad. Check your internet connection, then try again.");
+            return Flag(json, "success") ? null : Tr("Gumroad a refusé la clé. Réessayez dans un instant.", "Gumroad rejected the key. Try again in a moment.");
         }
-        return "Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.";
+        return Tr("Cette clé n'existe pas. Copiez-la exactement depuis l'e-mail de reçu de votre achat.", "This key doesn't exist. Copy it exactly as it appears in your receipt email.");
     }
 
     public const int Quit = 0, Licensed = 1, Trial = 2;
@@ -1379,16 +1389,16 @@ static class Licence {
             FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen,
             AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, TopMost = true };
         var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding((int)(24 * z)) };
-        var title = new Label { Text = afterTrial ? "L'essai est terminé" : "Entrez votre clé de licence", Font = new Font("Segoe UI", 15, FontStyle.Bold), AutoSize = true, Margin = new Padding(0, 0, 0, (int)(8 * z)) };
-        const string whereKey = "Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad.";
-        var info = new Label { Text = afterTrial ? "Achetez Flocon pour garder la neige, puis entrez votre clé. " + whereKey
-                : whereKey + " Pas encore de clé ? Testez la neige gratuitement.",
+        var title = new Label { Text = afterTrial ? Tr("L'essai est terminé", "The trial is over") : Tr("Entrez votre clé de licence", "Enter your license key"), Font = new Font("Segoe UI", 15, FontStyle.Bold), AutoSize = true, Margin = new Padding(0, 0, 0, (int)(8 * z)) };
+        string whereKey = Tr("Elle se trouve dans l'e-mail de reçu de votre achat Flocon, et sur votre page de téléchargement Gumroad.", "You'll find it in your Flocon receipt email and on your Gumroad download page.");
+        var info = new Label { Text = afterTrial ? Tr("Achetez Flocon pour garder la neige, puis entrez votre clé. ", "Buy Flocon to keep the snow, then enter your key. ") + whereKey
+                : whereKey + Tr(" Pas encore de clé ? Testez la neige gratuitement.", " No key yet? Try the snow for free."),
             ForeColor = Color.FromArgb(96, 96, 96), AutoSize = true, MaximumSize = new Size(width, 0), Margin = new Padding(0, 0, 0, (int)(12 * z)), UseMnemonic = false };
         var box = new TextBox { Width = width, Margin = new Padding(0, 0, 0, (int)(14 * z)) };
         var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         Func<string, Button> button = words => new Button { Text = words, AutoSize = true, FlatStyle = FlatStyle.System,
             Padding = new Padding((int)(10 * z), (int)(3 * z), (int)(10 * z), (int)(3 * z)), Margin = new Padding(0, 0, (int)(8 * z), 0) };
-        var ok = button("Activer"); var test = button("Tester la neige"); var buy = button("Acheter Flocon"); var leave = button("Quitter");
+        var ok = button(Tr("Activer", "Activate")); var test = button(Tr("Tester la neige", "Try the snow")); var buy = button(Tr("Acheter Flocon", "Buy Flocon")); var leave = button(Tr("Quitter", "Quit"));
         test.FlatStyle = FlatStyle.Flat; test.BackColor = Color.FromArgb(245, 153, 51); test.ForeColor = Color.White;   // orange du chasse-neige
         test.FlatAppearance.BorderSize = 0;
         row.Controls.Add(ok);
@@ -1403,8 +1413,8 @@ static class Licence {
         leave.Click += (o, e) => f.Close();
         ok.Click += (o, e) => {
             var key = box.Text.Trim().ToUpperInvariant();
-            if (key.Length == 0) { info.Text = "Collez votre clé dans le champ, puis cliquez sur Activer."; return; }
-            ok.Enabled = false; f.Cursor = Cursors.WaitCursor; info.Text = "Vérification…"; f.Refresh();
+            if (key.Length == 0) { info.Text = Tr("Collez votre clé dans le champ, puis cliquez sur Activer.", "Paste your key into the field, then click Activate."); return; }
+            ok.Enabled = false; f.Cursor = Cursors.WaitCursor; info.Text = Tr("Vérification…", "Checking…"); f.Refresh();
             var why = Activate(key);
             ok.Enabled = true; f.Cursor = Cursors.Default;
             if (why != null) { info.Text = why; return; }
@@ -1422,7 +1432,7 @@ static class Licence {
 // MARK: L'application : icône près de l'horloge, réglages, démarrage
 
 static class App {
-    public const string Version = "1.3";
+    public const string Version = "1.4";
     public static volatile bool enabled = true, locked, quit;
     public static volatile bool ploughAsked;   // le menu demande le chasse-neige ; la scène le fait partir
     public static volatile bool fillAsked;     // tests automatiques seulement
@@ -1438,6 +1448,8 @@ static class App {
 
     [STAThread]
     static int Main(string[] args) {
+        int l = Array.IndexOf(args, "--langue");
+        if (l >= 0 && l + 1 < args.Length) Lang.French = args[l + 1] == "fr";
         if (Array.IndexOf(args, "--selftest") >= 0) return SelfTest();
         int d = Array.IndexOf(args, "--diag");
         if (d >= 0 && d + 1 < args.Length) return Diag(args[d + 1]);
@@ -1491,12 +1503,12 @@ static class App {
 
     static void InstallTray() {
         var menu = new ContextMenuStrip();
-        var on = onItem = new ToolStripMenuItem("Neige activée") { Checked = enabled, CheckOnClick = true };
-        var send = new ToolStripMenuItem("Envoyer le chasse-neige", null, (o, e) => ploughAsked = true) { Enabled = enabled };
+        var on = onItem = new ToolStripMenuItem(Tr("Neige activée", "Snow on")) { Checked = enabled, CheckOnClick = true };
+        var send = new ToolStripMenuItem(Tr("Envoyer le chasse-neige", "Send the snowplow"), null, (o, e) => ploughAsked = true) { Enabled = enabled };
         on.CheckedChanged += (o, e) => { enabled = send.Enabled = on.Checked; prefs.SetValue("mode", enabled ? 1 : 0); };
         var bar = new TrackBar { Minimum = 0, Maximum = 100, Value = (int)(cadence * 100), TickStyle = TickStyle.None, AutoSize = false, Width = 190, Height = 28 };
         bar.ValueChanged += (o, e) => { cadence = bar.Value / 100f; prefs.SetValue("cadence", bar.Value); };
-        var start = startItem = new ToolStripMenuItem("Ouvrir au démarrage de Windows") { CheckOnClick = true };
+        var start = startItem = new ToolStripMenuItem(Tr("Ouvrir au démarrage de Windows", "Open when Windows starts")) { CheckOnClick = true };
         using (var run = Registry.CurrentUser.OpenSubKey(RunKey)) start.Checked = run != null && run.GetValue("Flocon") != null;
         start.CheckedChanged += (o, e) => {
             using (var run = Registry.CurrentUser.CreateSubKey(RunKey)) {
@@ -1504,18 +1516,18 @@ static class App {
                 else run.DeleteValue("Flocon", false);
             }
         };
-        var pet = catItem = new ToolStripMenuItem("Mon chat") { Checked = cat, CheckOnClick = true };
+        var pet = catItem = new ToolStripMenuItem(Tr("Mon chat", "My cat")) { Checked = cat, CheckOnClick = true };
         pet.CheckedChanged += (o, e) => { cat = pet.Checked; prefs.SetValue("chat", cat ? 1 : 0); };
         menu.Items.Add(on);
         menu.Items.Add(pet);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(new ToolStripLabel("Cadence de la neige"));
+        menu.Items.Add(new ToolStripLabel(Tr("Cadence de la neige", "Snowfall")));
         menu.Items.Add(new ToolStripControlHost(bar));
         menu.Items.Add(send);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(start);
-        menu.Items.Add("Présentation…", null, (o, e) => Welcome(false));
-        menu.Items.Add("Quitter Flocon", null, (o, e) => Application.Exit());
+        menu.Items.Add(Tr("Présentation…", "Welcome tour…"), null, (o, e) => Welcome(false));
+        menu.Items.Add(Tr("Quitter Flocon", "Quit Flocon"), null, (o, e) => Application.Exit());
         menu.Items.Add(new ToolStripLabel("Flocon " + Version) { Enabled = false });
         tray = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "Flocon", ContextMenuStrip = menu, Visible = true };
         tray.MouseUp += (o, e) => {   // le clic gauche ouvre le même menu que le clic droit
@@ -1533,7 +1545,7 @@ static class App {
         int width = (int)(430 * z);
         Color grey = Color.FromArgb(96, 96, 96), blue = Color.FromArgb(0, 120, 215);
         var f = welcome = new Form {
-            Text = "Bienvenue dans Flocon", Icon = tray.Icon, Font = new Font("Segoe UI", 10), BackColor = Color.White,
+            Text = Tr("Bienvenue dans Flocon", "Welcome to Flocon"), Icon = tray.Icon, Font = new Font("Segoe UI", 10), BackColor = Color.White,
             FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen,
             AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
         };
@@ -1555,19 +1567,19 @@ static class App {
         root.Controls.Add(new PictureBox { Image = logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size((int)(88 * z), (int)(88 * z)), Anchor = AnchorStyles.None, Margin = new Padding(0, 0, 0, (int)(10 * z)) });
         root.Controls.Add(page1); root.Controls.Add(page2);
 
-        var title = text("Bienvenue dans Flocon", 19, FontStyle.Bold, Color.Black);
+        var title = text(Tr("Bienvenue dans Flocon", "Welcome to Flocon"), 19, FontStyle.Bold, Color.Black);
         title.Anchor = AnchorStyles.None; title.Margin = new Padding(0, 0, 0, (int)(12 * z));
         page1.Controls.Add(title);
         var table = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = Padding.Empty };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48 * z));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         string[] features = {
-            "\u2744", "Il neige sur votre bureau", "Les flocons tombent derrière vos fenêtres, portés par le vent, sans jamais gêner votre travail.",
-            "\uD83D\uDDA5", "La neige se pose partout", "Elle s'accumule sur vos fenêtres, sur la barre des tâches et en bas de l'écran.",
-            "\uD83D\uDDB1", "Elle réagit à vos gestes", "Balayez-la avec le curseur, secouez une fenêtre pour la faire tomber, rétrécissez-la et la neige bascule dans le vide.",
-            "\u26C4", "Boules et bonhomme de neige", "Cliquez dans la neige pour former une boule, faites-la rouler pour la grossir, lancez-la. Trois boules empilées deviennent un bonhomme.",
-            "\uD83D\uDE9C", "Le chasse-neige", "Trop de neige ? Envoyez le chasse-neige : il traverse l'écran et dégage le sol.",
-            "\uD83C\uDF19", "Discret", "Flocon se met en pause quand l'écran se verrouille, et la neige s'évapore quand vous le désactivez.",
+            "\u2744", Tr("Il neige sur votre bureau", "It's snowing on your desktop"), Tr("Les flocons tombent derrière vos fenêtres, portés par le vent, sans jamais gêner votre travail.", "Snowflakes fall behind your windows, carried by the wind, and never get in the way of your work."),
+            "\uD83D\uDDA5", Tr("La neige se pose partout", "Snow settles everywhere"), Tr("Elle s'accumule sur vos fenêtres, sur la barre des tâches et en bas de l'écran.", "It piles up on your windows, on the taskbar and at the bottom of the screen."),
+            "\uD83D\uDDB1", Tr("Elle réagit à vos gestes", "It reacts to you"), Tr("Balayez-la avec le curseur, secouez une fenêtre pour la faire tomber, rétrécissez-la et la neige bascule dans le vide.", "Sweep it with your cursor, shake a window to knock it off, or shrink the window and watch the snow tumble."),
+            "\u26C4", Tr("Boules et bonhomme de neige", "Snowballs and snowmen"), Tr("Cliquez dans la neige pour former une boule, faites-la rouler pour la grossir, lancez-la. Trois boules empilées deviennent un bonhomme.", "Click in the snow to make a ball, roll it to make it bigger, then throw it. Stack three balls and you get a snowman."),
+            "\uD83D\uDE9C", Tr("Le chasse-neige", "The snowplow"), Tr("Trop de neige ? Envoyez le chasse-neige : il traverse l'écran et dégage le sol.", "Too much snow? Send the snowplow: it crosses the screen and clears the ground."),
+            "\uD83C\uDF19", Tr("Discret", "Discreet"), Tr("Flocon se met en pause quand l'écran se verrouille, et la neige s'évapore quand vous le désactivez.", "Flocon pauses when your screen locks, and the snow evaporates when you turn it off."),
         };
         for (int i = 0; i < features.Length; i += 3) {
             var glyph = new Label { Text = features[i], Font = new Font("Segoe UI Emoji", 16), ForeColor = blue, AutoSize = true, UseMnemonic = false, Margin = new Padding(0, (int)(2 * z), 0, 0) };
@@ -1579,17 +1591,17 @@ static class App {
             table.Controls.Add(words, 1, i / 3 * 2 + 1);
         }
         page1.Controls.Add(table);
-        var next = button("Continuer");
+        var next = button(Tr("Continuer", "Continue"));
         page1.Controls.Add(next);
 
-        var place = text("Flocon se range près de l'horloge", 16, FontStyle.Bold, Color.Black);
+        var place = text(Tr("Flocon se range près de l'horloge", "Flocon lives next to the clock"), 16, FontStyle.Bold, Color.Black);
         place.Anchor = AnchorStyles.None; place.Margin = new Padding(0, 0, 0, (int)(10 * z));
         page2.Controls.Add(place);
-        page2.Controls.Add(text("Pas de fenêtre ouverte : juste une icône en bas à droite de l'écran, près de l'horloge. Si vous ne la voyez pas, cliquez sur la petite flèche ^ ; vous pouvez ensuite faire glisser l'icône à côté de l'horloge pour la garder sous les yeux.", 10, FontStyle.Regular, grey));
-        page2.Controls.Add(text("Cliquez sur l'icône pour régler la cadence de la neige, envoyer le chasse-neige, désactiver Flocon ou le quitter.", 10, FontStyle.Regular, grey));
-        var atStart = new CheckBox { Text = "Ouvrir Flocon au démarrage de Windows", AutoSize = true, Checked = first || startItem.Checked, Margin = new Padding(0, (int)(12 * z), 0, 0) };
+        page2.Controls.Add(text(Tr("Pas de fenêtre ouverte : juste une icône en bas à droite de l'écran, près de l'horloge. Si vous ne la voyez pas, cliquez sur la petite flèche ^ ; vous pouvez ensuite faire glisser l'icône à côté de l'horloge pour la garder sous les yeux.", "No open window: just an icon at the bottom right of your screen, next to the clock. If you don't see it, click the small ^ arrow. You can then drag the icon next to the clock to keep it in view."), 10, FontStyle.Regular, grey));
+        page2.Controls.Add(text(Tr("Cliquez sur l'icône pour régler la cadence de la neige, envoyer le chasse-neige, désactiver Flocon ou le quitter.", "Click the icon to set how hard it snows, send the snowplow, turn the snow off or quit Flocon."), 10, FontStyle.Regular, grey));
+        var atStart = new CheckBox { Text = Tr("Ouvrir Flocon au démarrage de Windows", "Open Flocon when Windows starts"), AutoSize = true, Checked = first || startItem.Checked, Margin = new Padding(0, (int)(12 * z), 0, 0) };
         page2.Controls.Add(atStart);
-        var done = button("C'est parti");
+        var done = button(Tr("C'est parti", "Let's go"));
         page2.Controls.Add(done);
         page2.Visible = false;
 
@@ -1597,7 +1609,7 @@ static class App {
         done.Click += (o, e) => { startItem.Checked = atStart.Checked; f.Close(); };
         f.FormClosed += (o, e) => {
             welcome = null; logo.Dispose();
-            tray.ShowBalloonTip(4000, "Flocon est ici", "Cliquez sur cette icône pour les réglages.", ToolTipIcon.None);
+            tray.ShowBalloonTip(4000, Tr("Flocon est ici", "Flocon is here"), Tr("Cliquez sur cette icône pour les réglages.", "Click this icon for settings."), ToolTipIcon.None);
         };
         f.Controls.Add(root);
         f.AcceptButton = next;
@@ -1631,6 +1643,7 @@ static class App {
     // Ce que cette machine offre à Flocon. Usage : Flocon.exe --diag fichier.txt
     static int Diag(string path) {
         var sb = new StringBuilder();
+        sb.AppendLine("langue : " + Tr("français", "anglais"));
         sb.AppendLine(Environment.OSVersion + ", " + (Environment.Is64BitProcess ? "64 bits" : "32 bits") + ", " + RuntimeInformation.ProcessArchitecture);
         float s;
         using (var g = Graphics.FromHwnd(IntPtr.Zero)) s = g.DpiX / 96f;
@@ -1686,6 +1699,7 @@ static class App {
             check(m.Index(-50) == 0 && m.Index(500) == 9 && m.Index(16) == 5);
             // licence : offre lue dans la réponse de Gumroad, sceau propre à chaque ordinateur
             check(Licence.Limit("{\"uses\":0,\"purchase\":{\"variants\":\"(3 ordinateurs)\"}}") == 3);
+            check(Licence.Limit("{\"purchase\":{\"variants\":\"(3 computers)\"}}") == 3);
             check(Licence.Limit("{\"purchase\":{\"variants\":\"(1 ordinateur)\"}}") == 1 && Licence.Limit("{}") == 1);
             check(Licence.Seal("A", "m1") == Licence.Seal("A", "m1") && Licence.Seal("A", "m1") != Licence.Seal("A", "m2"));
             check(Licence.Machine() != "inconnu");

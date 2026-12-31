@@ -4,7 +4,7 @@ import os.path
 stage = defines["stage"]
 format = "UDZO"
 filesystem = "HFS+"
-files = [os.path.join(stage, "Flocon.app"), os.path.join(stage, "LISEZ-MOI.txt")]
+files = [os.path.join(stage, "Flocon.app"), os.path.join(stage, "LISEZ-MOI.txt"), os.path.join(stage, "README.txt")]
 symlinks = {"Applications": "/Applications"}
 icon = "AppIcon.icns"                 # icône du disque monté
 background = "dmg-fond.tiff"          # 640 × 400, avec sa version Retina
@@ -18,4 +18,4 @@ default_view = "icon-view"
 arrange_by = None
 icon_size = 96
 text_size = 13
-icon_locations = {"Flocon.app": (160, 205), "Applications": (480, 205), "LISEZ-MOI.txt": (320, 330)}
+icon_locations = {"Flocon.app": (160, 205), "Applications": (480, 205), "README.txt": (250, 330), "LISEZ-MOI.txt": (390, 330)}

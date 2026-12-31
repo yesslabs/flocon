@@ -1,5 +1,5 @@
 FLOCON pour Windows — il neige sur votre bureau
-Version 1.3 — Windows 10 et 11
+Version 1.4 — Windows 10 et 11
 
 INSTALLER
 1. Dézippez le dossier où vous voulez (par exemple dans Documents).
